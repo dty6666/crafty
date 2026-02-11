@@ -103,10 +103,34 @@
     </li>
 
     <li class="nav-item">
-      <a class="nav-link" href="https://discord.gg/9VJPhCE" target="_blank">
-        <i class="fab fa-discord"></i> &nbsp;
-        <span class="menu-title">Discord</span>
+      <a class="nav-link" data-toggle="collapse" href="#page-layouts-support" aria-expanded="false"
+        aria-controls="page-layouts-support">
+        <i class="fa-regular fa-circle-question"></i> &nbsp;
+        <span class="menu-title">Support</span>
+        <i class="menu-arrow"></i>
       </a>
+      <div class="collapse" id="page-layouts-support">
+        <ul class="nav flex-column sub-menu" id="sidebar-support">
+          <li class="nav-item">
+            <a class="nav-link" href="/panel/server_detail?id={{s['server_id']}}" target="_blank"> <span
+                class="badge-pill badge-outline-primary"><small>Quickest
+                  Support</small></span><br><br><i class="fas fa-server"></i> &nbsp; Discord &nbsp;</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/panel/server_detail?id={{s['server_id']}}" target="_blank"><i
+                class="fa-brands fa-reddit"></i> &nbsp; Reddit</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/panel/server_detail?id={{s['server_id']}}" target="_blank"><i
+                class="fa-brands fa-discourse"></i> &nbsp; Discourse</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="/panel/server_detail?id={{s['server_id']}}" target="_blank"><i
+                class="fa-brands fa-gitlab"></i> &nbsp; Gitlab</a>
+          </li>
+
+        </ul>
+      </div>
     </li>
 
     <li class="nav-item">
