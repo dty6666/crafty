@@ -66,7 +66,7 @@
                         {% if data['super_user'] %}
                         <div class="input-group-append">
                           <button class="btn custom-picker" type="button" onclick="refreshCache()"><i id="refresh-cache"
-                              class="refresh-class fas fa-sync"></i></button>
+                              class="refresh-class ph ph-arrows-clockwise"></i></button>
                         </div>
                         {% end %}
                       </div>
@@ -105,30 +105,7 @@
                 <div class="row">
                   <div class="col-sm-12">
                     <div class="form-group">
-                      <div id="accordion-1">
-                        <div class="card">
-                          <div class="card-header p-2" id="Role-1">
-                            <p class="mb-0 p-0" data-toggle="collapse" data-target="#collapseRole-1"
-                              aria-expanded="true" aria-controls="collapseRole-1">
-                              <i class="fas fa-chevron-down"></i> {{ translate('serverWizard', 'addRole', data['lang'])
-                              }}
-                              <small style="text-transform: none;"> - {{ translate('serverWizard', 'autoCreate',
-                                data['lang']) }}</small>
-                            </p>
-                          </div>
-                          <div id="collapseRole-1" class="collapse" aria-labelledby="Role-1" data-parent="">
-                            <div class="card-body scroll">
-                              <div class="form-group">
-                                {% for r in data['roles'] %}
-                                <span class="d-block menu-option"><label><input name="{{ r['role_id'] }}"
-                                      type="checkbox">&nbsp;
-                                    {{ r['role_name'].capitalize() }}</label></span>
-                                {% end %}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
+                      {% include "../panel/parts/role_select.html" %}
                     </div>
                   </div>
 
@@ -143,7 +120,7 @@
         </div>
         {% if not data["server_api"] and data["online"] %}
         <div class="api-alert">
-          <p><i class="fas fa-exclamation-triangle"></i>&nbsp;{{
+          <p><i class="ph ph-warning"></i>&nbsp;{{
             translate('error', 'bigBucket1', data['lang']) }}<a
               href="https://status.craftycontrol.com/status/craftycontrol" target="_blank" rel="noopener">&nbsp;{{
               translate('error',
@@ -154,7 +131,7 @@
         {% end %}
         {% if not data["online"] %}
         <div class="api-alert">
-          <p><i class="fas fa-exclamation-triangle"></i>&nbsp;{{ translate('error', 'noInternet', data['lang']) }}</p>
+          <p><i class="ph ph-warning"></i>&nbsp;{{ translate('error', 'noInternet', data['lang']) }}</p>
         </div>
         {% end %}
       </div>
@@ -264,20 +241,20 @@
   }
 
   /* Create the caret/arrow with a unicode, and style it */
-  .tree-caret .fa-folder {
+  .tree-caret .ph-folder {
     display: inline-block;
   }
 
-  .tree-caret .fa-folder-open {
+  .tree-caret .ph-folder-open {
     display: none;
   }
 
   /* Rotate the caret/arrow icon when clicked on (using JavaScript) */
-  .tree-caret-down .fa-folder {
+  .tree-caret-down .ph-folder {
     display: none;
   }
 
-  .tree-caret-down .fa-folder-open {
+  .tree-caret-down .ph-folder-open {
     display: inline-block;
   }
 
@@ -344,20 +321,20 @@
   }
 
   /* Create the caret/arrow with a unicode, and style it */
-  .tree-caret .fa-folder {
+  .tree-caret .ph-folder {
     display: inline-block;
   }
 
-  .tree-caret .fa-folder-open {
+  .tree-caret .ph-folder-open {
     display: none;
   }
 
   /* Rotate the caret/arrow icon when clicked on (using JavaScript) */
-  .tree-caret-down .fa-folder {
+  .tree-caret-down .ph-folder {
     display: none;
   }
 
-  .tree-caret-down .fa-folder-open {
+  .tree-caret-down .ph-folder-open {
     display: inline-block;
   }
 
@@ -405,7 +382,7 @@
   }
 
   async function refreshCache() {
-    document.getElementById("refresh-cache").classList.add("fa-spin")
+    document.getElementById("refresh-cache").classList.add("ph-spin")
     let token = getCookie("_xsrf")
     let res = await fetch(`/api/v2/crafty/SteamCache/`, {
       method: 'GET',
@@ -415,9 +392,9 @@
     });
     let responseData = await res.json();
     if (responseData.status === "ok") {
-      document.getElementById("refresh-cache").classList.remove("fa-sync");
-      document.getElementById("refresh-cache").classList.remove("fa-spin");
-      document.getElementById("refresh-cache").classList.add("fa-check");
+      document.getElementById("refresh-cache").classList.remove("ph-arrows-clockwise");
+      document.getElementById("refresh-cache").classList.remove("ph-spin");
+      document.getElementById("refresh-cache").classList.add("ph-check");
       setTimeout(() => {
         location.reload();
       }, 2000);
@@ -519,7 +496,7 @@
   function wait_msg(importing) {
     bootbox.alert({
       title: importing ? '{% raw translate("serverWizard", "importing", data["lang"]) %}' : '{% raw translate("serverWizard", "downloading", data["lang"]) %}',
-      message: '<i class="fas fa-cloud-download"></i> {% raw translate("serverWizard", "bePatient", data["lang"]) %}',
+      message: '<i class="ph ph-cloud-arrow-down"></i> {% raw translate("serverWizard", "bePatient", data["lang"]) %}',
     });
   }
 

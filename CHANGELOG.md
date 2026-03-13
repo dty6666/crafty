@@ -1,7 +1,29 @@
 # Changelog
-## --- [4.10.0] - 2026/TBD
+## --- [4.10.2] - 2026/TBD
+### New features
+TBD
+### Bug fixes
+- Fix bug where roles selection on server creation page did not show any available roles ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/989))
+- Fix bug where server creation page would stack trace if system did not have internet ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/989))
+- Fix graphical differences between steamCMD roles selection and the rest of the offerings ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/989))
+- Add server backup location verification ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/980))
+- Fix issue where (neo)forge installations would have improper targeting on execution commands ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/990))
+### Tweaks
+TBD
+### Lang
+TBD
+<br><br>
+
+## --- [4.10.1] - 2026/03/05
+### Bug fixes
+- Fix stack-trace on non-super user server nav when without config perms ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/987))
+<br><br>
+
+## --- [4.10.0] - 2026/03/02
 ### Refactor
 - Switch from Font Awesome to Phosphor Icons (open source) ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/972))
+- Overhaul Server Metrics (Frontend) ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/971))
+- Customizable Dashboard Columns ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/977))
 ### New features
 - Experimental SteamCMD Alpha ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/451))
 ### Bug fixes
@@ -10,12 +32,11 @@
 - Fix type error on json encode for backup exclusions ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/967))
 - Fix New Backup Exclusions being ignored ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/967))
 - Select default backup when no ID is provided ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/970))
+- Fix UI for vanilla java version OP and DeOp commands for Vanilla Java ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/978))
 ### Tweaks
 - Add Hytale Port Ranges to Docker related stack templates & documentation ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/965))
 - File Browser Permissions Indicators ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/974))
 - Add update center and compartmentalize big bucket ([Merge Request](https://gitlab.com/crafty-controller/crafty-4/-/merge_requests/817))
-### Lang
-TBD
 <br><br>
 
 ## --- [4.9.0] - 2026/01/24
