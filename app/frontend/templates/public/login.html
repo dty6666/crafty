@@ -130,8 +130,7 @@
             <form id="change-password-form" style="display: none;">
               {% raw xsrf_form_html() %}
               <div class="form-group">
-                <div class="alert alert-warning" role="alert"
-                  style="background: rgba(255, 193, 7, 0.15); border: 1px solid rgba(255, 193, 7, 0.4); color: #ffc107; border-radius: 0.4rem;">
+                <div id="password-change-warning" class="alert alert-warning" role="alert">
                   {{ translate('tempPassword', 'mustChangePassword', data['lang']) }}
                 </div>
               </div>
