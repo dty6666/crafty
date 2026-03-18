@@ -163,6 +163,11 @@
           {% end %}
           <div><a class="nav-link" href="/server/step1"><i class="ph-fill ph-plus-circle"></i> &nbsp; {{
               translate('dashboard', 'newServer', data['lang']) }}</a></div>
+          {% if data['superuser'] %}
+          <div><a id="stop_all_servers" class="nav-link text-danger" href="javascript:void(0)"
+              style="{% if data['server_stats']['running'] == 0 %}display:none{% end %}">
+              <i class="ph-fill ph-stop-circle"></i> &nbsp; Stop All Servers</a></div>
+          {% end %}
         </div>
         <div class="card-body">
 
@@ -1025,6 +1030,48 @@
             });
           }
 
+        }
+      });
+    });
+
+    $("#stop_all_servers").click(function () {
+      bootbox.confirm({
+        message: "Are you sure you want to stop all running servers?",
+        buttons: {
+          confirm: {
+            label: 'Stop All',
+            className: 'btn-danger'
+          },
+          cancel: {
+            label: '{% raw translate("panelConfig", "cancel", data["lang"]) %}',
+            className: 'btn-secondary'
+          },
+        },
+        callback: function (result) {
+          if (result) {
+            const token = getCookie("_xsrf");
+            fetch('/api/v2/crafty/stop_all_servers', {
+              method: 'POST',
+              headers: {
+                'token': token,
+              },
+            }).then(function (response) {
+              return response.json();
+            }).then(function (responseData) {
+              if (responseData.status === "ok") {
+                bootbox.alert({
+                  backdrop: true,
+                  title: '{% raw translate("dashboard", "sendingCommand", data["lang"]) %}',
+                  message: '<div align="center"><i class="ph ph-spinner-gap ph-spin"></i> &nbsp; Stopping ' + responseData.data.count + ' server(s)...</div>'
+                });
+              } else {
+                bootbox.alert({
+                  title: responseData.error,
+                  message: responseData.error_data
+                });
+              }
+            });
+          }
         }
       });
     });
