@@ -165,7 +165,7 @@
             {% if data['superuser'] %}
             <a id="stop_all_servers" class="nav-link text-danger" href="javascript:void(0)"
                 style="{% if data['server_stats']['running'] == 0 %}display:none{% end %}">
-                <i class="ph-fill ph-stop-circle"></i> &nbsp; Stop All Servers</a>
+                <i class="ph-fill ph-stop-circle"></i> &nbsp; {{ translate('dashboard', 'stopAllServers', data['lang']) }}</a>
             {% end %}
             <a class="nav-link" href="/server/step1"><i class="ph-fill ph-plus-circle"></i> &nbsp; {{
                 translate('dashboard', 'newServer', data['lang']) }}</a>
@@ -1038,10 +1038,10 @@
 
     $("#stop_all_servers").click(function () {
       bootbox.confirm({
-        message: "Are you sure you want to stop all running servers?",
+        message: '{% raw translate("dashboard", "stopAllConfirm", data["lang"]) %}',
         buttons: {
           confirm: {
-            label: 'Stop All',
+            label: '{% raw translate("dashboard", "stopAll", data["lang"]) %}',
             className: 'btn-danger'
           },
           cancel: {
@@ -1064,7 +1064,7 @@
                 bootbox.alert({
                   backdrop: true,
                   title: '{% raw translate("dashboard", "sendingCommand", data["lang"]) %}',
-                  message: '<div align="center"><i class="ph ph-spinner-gap ph-spin"></i> &nbsp; Stopping ' + responseData.data.count + ' server(s)...</div>'
+                  message: '<div align="center"><i class="ph ph-spinner-gap ph-spin"></i> &nbsp; {% raw translate("dashboard", "stoppingServers", data["lang"]) %}</div>'
                 });
               } else {
                 bootbox.alert({
