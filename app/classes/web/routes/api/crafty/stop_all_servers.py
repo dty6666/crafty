@@ -1,5 +1,7 @@
 import logging
 
+from peewee import PeeweeException
+
 from app.classes.web.base_api_handler import BaseApiHandler
 
 logger = logging.getLogger(__name__)
@@ -60,7 +62,7 @@ class ApiCraftyStopAllServersHandler(BaseApiHandler):
                     None,
                 )
                 successful += 1
-            except Exception as e:
+            except PeeweeException as e:
                 logger.error(f"Failed to queue stop for server {server['id']}: {e}")
                 failed += 1
 
