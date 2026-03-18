@@ -161,13 +161,15 @@
             data-placement="top"></span>
           {% end %}
           {% end %}
-          <div><a class="nav-link" href="/server/step1"><i class="ph-fill ph-plus-circle"></i> &nbsp; {{
-              translate('dashboard', 'newServer', data['lang']) }}</a></div>
-          {% if data['superuser'] %}
-          <div><a id="stop_all_servers" class="nav-link text-danger" href="javascript:void(0)"
-              style="{% if data['server_stats']['running'] == 0 %}display:none{% end %}">
-              <i class="ph-fill ph-stop-circle"></i> &nbsp; Stop All Servers</a></div>
-          {% end %}
+          <div class="d-flex align-items-center">
+            {% if data['superuser'] %}
+            <a id="stop_all_servers" class="nav-link text-danger" href="javascript:void(0)"
+                style="{% if data['server_stats']['running'] == 0 %}display:none{% end %}">
+                <i class="ph-fill ph-stop-circle"></i> &nbsp; Stop All Servers</a>
+            {% end %}
+            <a class="nav-link" href="/server/step1"><i class="ph-fill ph-plus-circle"></i> &nbsp; {{
+                translate('dashboard', 'newServer', data['lang']) }}</a>
+          </div>
         </div>
         <div class="card-body">
 

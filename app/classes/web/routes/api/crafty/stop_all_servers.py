@@ -61,9 +61,7 @@ class ApiCraftyStopAllServersHandler(BaseApiHandler):
                 )
                 successful += 1
             except Exception as e:
-                logger.error(
-                    f"Failed to queue stop for server {server['id']}: {e}"
-                )
+                logger.error(f"Failed to queue stop for server {server['id']}: {e}")
                 failed += 1
 
         return self.finish_json(
