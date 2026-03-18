@@ -620,6 +620,25 @@ class TasksManager:
             self._remove_scheduler_job_if_present(sch_id)
         return None
 
+    def run_task_now(self, schedule_id, user_id, server_id):
+        """Immediately queue a scheduled task's action for execution."""
+        task = self.controller.management.get_scheduled_task(schedule_id)
+        task_server_id = task["server_id"]
+        if isinstance(task_server_id, dict):
+            task_server_id = task_server_id["server_id"]
+        if str(task_server_id) != str(server_id):
+            raise ValueError(
+                f"Task {schedule_id} does not belong to server {server_id}"
+            )
+        self.controller.management.queue_command(
+            {
+                "server_id": task_server_id,
+                "user_id": user_id,
+                "command": task["command"],
+                "action_id": task.get("action_id"),
+            }
+        )
+
     def update_job(self, sch_id, job_data):
         # Checks to make sure some doofus didn't actually make the newly
         # created task a child of itself.
