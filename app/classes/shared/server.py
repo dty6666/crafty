@@ -108,15 +108,25 @@ def callback(called_func):
                         event_data = webhook_provider.add_time_variables(event_data)
 
                         if res is not False and swebhook.enabled:
-                            webhook_provider.send(
-                                server_name=args[0].name,
-                                title=webhook["name"],
-                                url=webhook["url"],
-                                message_template=webhook["body"],
-                                event_data=event_data,
-                                color=webhook["color"],
-                                bot_name=webhook["bot_name"],
-                            )
+                            try:
+                                webhook_provider.send(
+                                    server_name=args[0].name,
+                                    title=webhook["name"],
+                                    url=webhook["url"],
+                                    message_template=webhook["body"],
+                                    event_data=event_data,
+                                    color=webhook["color"],
+                                    bot_name=webhook["bot_name"],
+                                )
+                            except Exception as e:
+                                err_msg = (
+                                    f"Webhook '{webhook['name']}' failed for "
+                                    f"server {args[0].name}: {e} "
+                                    f"- Please verify your webhook URL"
+                                    f" is correct and active."
+                                )
+                                logger.warning(err_msg)
+                                Console.warning(err_msg)
         return res
 
     return wrapper

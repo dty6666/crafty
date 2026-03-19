@@ -43,13 +43,9 @@ class WebhookProvider(ABC):
 
     def _send_request(self, url, payload, headers=None):
         """Send a POST request to the given URL with the provided payload."""
-        try:
-            response = requests.post(url, json=payload, headers=headers, timeout=10)
-            response.raise_for_status()
-            return "Dispatch successful"
-        except requests.RequestException as error:
-            logger.error(error)
-            raise RuntimeError(f"Failed to dispatch notification: {error}") from error
+        response = requests.post(url, json=payload, headers=headers, timeout=10)
+        response.raise_for_status()
+        return "Dispatch successful"
 
     def render_template(self, template_str, context):
         """
