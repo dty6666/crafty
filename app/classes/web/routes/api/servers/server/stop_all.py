@@ -7,13 +7,13 @@ from app.classes.web.base_api_handler import BaseApiHandler
 logger = logging.getLogger(__name__)
 
 
-class ApiServersStopAllHandler(BaseApiHandler):
+class ApiServersServerStopAllHandler(BaseApiHandler):
     def post(self):
         auth_data = self.authenticate_user()
         if not auth_data:
             return
 
-        (_, _, _, superuser, user, _) = auth_data
+        _, _, _, superuser, user, _ = auth_data
 
         if not superuser:
             return self.finish_json(
