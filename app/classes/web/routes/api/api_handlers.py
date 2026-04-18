@@ -110,9 +110,7 @@ from app.classes.web.routes.api.crafty.exe_cache import (
     ApiCraftySteamCacheIndexHandler,
 )
 from app.classes.web.routes.api.crafty.antilockout.index import ApiCraftyLockoutHandler
-from app.classes.web.routes.api.crafty.stop_all_servers import (
-    ApiCraftyStopAllServersHandler,
-)
+from app.classes.web.routes.api.servers.stop_all import ApiServersStopAllHandler
 
 
 def api_handlers(handler_args):
@@ -171,11 +169,6 @@ def api_handlers(handler_args):
         (
             r"/api/v2/crafty/stats/?",
             ApiCraftyHostStatsHandler,
-            handler_args,
-        ),
-        (
-            r"/api/v2/crafty/stop_all_servers/?",
-            ApiCraftyStopAllServersHandler,
             handler_args,
         ),
         (
@@ -338,6 +331,11 @@ def api_handlers(handler_args):
         (
             r"/api/v2/servers/status/?",
             ApiServersServerStatusHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/servers/stop_all/?",
+            ApiServersStopAllHandler,
             handler_args,
         ),
         (

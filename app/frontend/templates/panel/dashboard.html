@@ -1052,7 +1052,7 @@
         callback: function (result) {
           if (result) {
             const token = getCookie("_xsrf");
-            fetch('/api/v2/crafty/stop_all_servers', {
+            fetch('/api/v2/servers/stop_all', {
               method: 'POST',
               headers: {
                 'token': token,

@@ -7,7 +7,7 @@ from app.classes.web.base_api_handler import BaseApiHandler
 logger = logging.getLogger(__name__)
 
 
-class ApiCraftyStopAllServersHandler(BaseApiHandler):
+class ApiServersStopAllHandler(BaseApiHandler):
     def post(self):
         auth_data = self.authenticate_user()
         if not auth_data:
