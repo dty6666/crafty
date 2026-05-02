@@ -8,6 +8,7 @@ import time
 import json
 import logging
 import threading
+import zipfile
 from zoneinfo import ZoneInfoNotFoundError
 from peewee import DoesNotExist
 
@@ -44,6 +45,60 @@ logger = logging.getLogger(__name__)
 
 MODDED_TYPES = ["forge-installer", "neoforge-installer"]
 TRAVERSAL_ERROR = "Failed to import server due to traversal"
+
+
+def _escape_vars_java_path(path: str) -> str:
+    """Escape a Java binary path for ServerPackCreator variables.txt format.
+
+    Windows requires backslashes doubled and colons prefixed with a backslash:
+      C:\\Program Files\\Java\\bin\\java.exe
+      → C\\:\\\\Program Files\\\\Java\\\\bin\\\\java.exe
+    """
+    if sys.platform == "win32":
+        path = path.replace("\\", "\\\\")
+        path = path.replace(":", "\\:")
+    return path
+
+
+def _patch_variables_txt_java(zip_path: str, java_path: str) -> bool:
+    """Patch the JAVA= line in variables.txt inside a ServerPackCreator ZIP.
+
+    Uses zipfile append mode so only the small text file is rewritten — the
+    rest of the (potentially large) ZIP is untouched. extractall() processes
+    entries in order so the appended copy overwrites the original on disk.
+
+    Returns True if variables.txt was found and patched, False otherwise.
+    """
+    try:
+        with zipfile.ZipFile(zip_path, "r") as zf:
+            candidates = [n for n in zf.namelist()
+                          if n == "variables.txt" or n.endswith("/variables.txt")]
+            if not candidates:
+                return False
+            var_name = candidates[0]
+            original = zf.read(var_name).decode("utf-8", errors="replace")
+    except Exception as exc:
+        logger.warning("Could not read variables.txt from ZIP for patching: %s", exc)
+        return False
+
+    escaped = _escape_vars_java_path(java_path)
+    patched_lines = []
+    for line in original.splitlines(keepends=True):
+        if line.startswith("JAVA="):
+            patched_lines.append(f'JAVA="{escaped}"\n')
+        else:
+            patched_lines.append(line)
+    patched = "".join(patched_lines)
+
+    try:
+        with zipfile.ZipFile(zip_path, "a") as zf:
+            zf.writestr(var_name, patched.encode("utf-8"))
+    except Exception as exc:
+        logger.warning("Could not patch variables.txt in ZIP: %s", exc)
+        return False
+
+    logger.info("Patched JAVA= in %s → %s", var_name, java_path)
+    return True
 
 
 class Controller:
@@ -462,6 +517,7 @@ class Controller:
                         )
             elif root_create_data["create_type"] == "import_server":
                 server_file = create_data["jarfile"]
+                java_selection = create_data.get("java_selection", "java") or "java"
             _create_server_properties_if_needed(
                 create_data["server_properties_port"],
             )
@@ -506,11 +562,27 @@ class Controller:
                             f"-jar {server_file} nogui"
                         )
             else:
-                server_command = (
-                    f"java -Xms{_gibs_to_mibs(min_mem)}M "
-                    f"-Xmx{_gibs_to_mibs(max_mem)}M "
-                    f"-jar {_wrap_jar_if_windows()} nogui"
-                )
+                # import_server: scripts run directly; JARs run via java -jar
+                if server_file.endswith((".sh", ".bat")):
+                    # Launch script — the script manages its own JVM invocation
+                    server_command = (
+                        server_file
+                        if Helpers.is_os_windows()
+                        else f"bash {server_file}"
+                    )
+                else:
+                    is_installer_jar = server_file.endswith("-installer.jar")
+                    end_flag = "--installServer" if is_installer_jar else "nogui"
+                    server_command = (
+                        f"java -Xms{_gibs_to_mibs(min_mem)}M "
+                        f"-Xmx{_gibs_to_mibs(max_mem)}M "
+                        f"-jar {_wrap_jar_if_windows()} {end_flag}"
+                    )
+                    # Apply user-selected Java version when it isn't the bare default
+                    if java_selection != "java":
+                        updated = self.helper.get_execution_java(java_selection, server_command)
+                        if updated:
+                            server_command = updated.strip()
 
         elif (
             data["create_type"] == "minecraft_bedrock"
@@ -631,6 +703,12 @@ class Controller:
                     IMPORT_PATH, Path(existing_archive_path).resolve()
                 ):
                     return logger.error(TRAVERSAL_ERROR)
+
+                # Patch variables.txt before extraction when a launch script is
+                # selected and the user chose a non-default Java (ServerPackCreator packs)
+                if (server_file.endswith((".sh", ".bat"))
+                        and java_selection != "java"):
+                    _patch_variables_txt_java(str(existing_archive_path), java_selection)
 
                 ServersController.set_import(new_server_id)
                 self.import_helper.import_zipped_server(

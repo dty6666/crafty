@@ -93,6 +93,7 @@ MASTER_CONFIG = {
         {"max_hours": 72, "sample_rate": 6},
     ],
     "sampling_fallback_divisor": 12,
+    "curseforge_api_key": "",
 }
 
 CONFIG_CATEGORIES = {

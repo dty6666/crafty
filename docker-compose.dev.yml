@@ -1,0 +1,22 @@
+---
+version: '3'
+
+services:
+  crafty:
+    container_name: crafty_dev
+    build: .
+    restart: unless-stopped
+    environment:
+      - TZ=Etc/UTC
+      - CRAFTY_DEV_CACHE=1
+    ports:
+      - "8000:8000"   # HTTP
+      - "8443:8443"   # HTTPS
+      - "8123:8123"   # Dynmap
+      - "25500-25600:25500-25600"  # MC server port range
+    volumes:
+      - ./docker/backups:/crafty/backups
+      - ./docker/logs:/crafty/logs
+      - ./docker/servers:/crafty/servers
+      - ./docker/config:/crafty/app/config
+      - ./docker/import:/crafty/import

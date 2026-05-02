@@ -110,6 +110,10 @@ from app.classes.web.routes.api.crafty.exe_cache import (
     ApiCraftySteamCacheIndexHandler,
 )
 from app.classes.web.routes.api.crafty.antilockout.index import ApiCraftyLockoutHandler
+from app.classes.web.routes.api.crafty.modpack.index import (
+    ApiCraftyModpackFetchHandler,
+    ApiCraftyModpackStatusHandler,
+)
 
 
 def api_handlers(handler_args):
@@ -133,6 +137,16 @@ def api_handlers(handler_args):
         (
             r"/api/v2/auth/passkey/login/verify/?",
             ApiAuthPasskeyLoginVerifyHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/modpack/fetch/?",
+            ApiCraftyModpackFetchHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/modpack/status/?",
+            ApiCraftyModpackStatusHandler,
             handler_args,
         ),
         (

@@ -606,7 +606,7 @@
             } catch {
               $('.bootbox-close-button').click();
             }
-          } else {
+          } else if (typeof updateProgressBar === "function") {
             updateProgressBar(data.percent, data.id ? "server_upload" : "", 1, data.id);
           }
         });

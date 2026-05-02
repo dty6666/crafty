@@ -29,8 +29,9 @@ RUN touch /var/mail/ubuntu \
         openjdk-11-jre-headless \
         openjdk-17-jre-headless \
         openjdk-21-jre-headless \
-        openjdk-25-jre-headless \
+        # openjdk-25-jre-headless \ # <-- Removed (causes Security Manager error)
         tzdata \
+        wget \
     && if [ "$TARGETARCH" = "amd64" ]; then \
          apt-get -y --no-install-recommends install lib32gcc-s1; \
        else \
@@ -54,6 +55,8 @@ USER root
 COPY --chown=crafty:root ./ ./
 RUN mv ./app/config ./app/config_original \
     && mv ./app/config_original/default.json.example ./app/config_original/default.json \
+    && mkdir -p ./app/migrations/status \
+    && sed -i 's/\r$//' ./docker_launcher.sh \
     && chmod +x ./docker_launcher.sh
 
 # Expose Web Interface port & Server port range
