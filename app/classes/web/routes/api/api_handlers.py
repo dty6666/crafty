@@ -112,6 +112,7 @@ from app.classes.web.routes.api.crafty.exe_cache import (
 from app.classes.web.routes.api.crafty.antilockout.index import ApiCraftyLockoutHandler
 from app.classes.web.routes.api.crafty.modpack.index import (
     ApiCraftyModpackFetchHandler,
+    ApiCraftyModpackInstallLoaderHandler,
     ApiCraftyModpackStatusHandler,
 )
 
@@ -147,6 +148,11 @@ def api_handlers(handler_args):
         (
             r"/api/v2/crafty/modpack/status/?",
             ApiCraftyModpackStatusHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/modpack/install-loader/?",
+            ApiCraftyModpackInstallLoaderHandler,
             handler_args,
         ),
         (

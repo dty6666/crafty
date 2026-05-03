@@ -84,18 +84,35 @@ class CurseForgeHelper:
         # Strategy 1: follow serverPackFileId from the latest client files
         params = urllib.parse.urlencode({"pageSize": 5})
         result = self._api_get(f"/mods/{mod_id}/files?{params}", api_key)
-        for file in result.get("data", []):
+        client_files = result.get("data", [])
+        for file in client_files:
             sp_file_id = file.get("serverPackFileId")
             if sp_file_id:
                 sp = self._api_get(f"/mods/{mod_id}/files/{sp_file_id}", api_key)
-                return sp["data"]
+                file_data = sp["data"]
+                # Server pack files often lack modLoaderType; fall back to the
+                # client file that referenced them — it reliably has loader info.
+                file_data["detected_loader"] = (
+                    self.get_mod_loader(file_data) or self.get_mod_loader(file)
+                )
+                return file_data
 
         # Strategy 2: standalone server pack files tagged isServerPack=true
         params = urllib.parse.urlencode({"isServerPack": "true", "pageSize": 5})
         result = self._api_get(f"/mods/{mod_id}/files?{params}", api_key)
         data = result.get("data", [])
         if data:
-            return data[0]
+            file_data = data[0]
+            # Server pack files often lack loader metadata; scan the client files
+            # (already fetched above) as a free fallback.
+            detected = self.get_mod_loader(file_data)
+            if not detected:
+                for cf in client_files:
+                    detected = self.get_mod_loader(cf)
+                    if detected:
+                        break
+            file_data["detected_loader"] = detected
+            return file_data
 
         raise CurseForgeError(
             "CF_NO_SERVER_PACK",
@@ -229,6 +246,44 @@ class CurseForgeHelper:
             return result
 
         return result
+
+    # modLoaderType enum values from the CurseForge API
+    _MOD_LOADER_TYPE_MAP = {
+        1: {"type": "forge-installer",    "display_name": "Forge"},
+        4: {"type": "fabric",             "display_name": "Fabric"},
+        5: {"type": "quilt",              "display_name": "Quilt"},
+        6: {"type": "neoforge-installer", "display_name": "NeoForge"},
+    }
+    # gameVersions string fallback when modLoaderType is absent or 0
+    _GAME_VERSION_LOADER_MAP = {
+        "forge":    {"type": "forge-installer",    "display_name": "Forge"},
+        "fabric":   {"type": "fabric",             "display_name": "Fabric"},
+        "quilt":    {"type": "quilt",              "display_name": "Quilt"},
+        "neoforge": {"type": "neoforge-installer", "display_name": "NeoForge"},
+    }
+
+    @staticmethod
+    def get_mod_loader(file: dict) -> dict | None:
+        """
+        Infers the required mod loader from a CurseForge file object.
+
+        Returns {"type": "forge-installer", "display_name": "Forge"} or None
+        when the loader cannot be determined.  The returned type matches the
+        key names used in Crafty's big_bucket manifest (forge-installer,
+        neoforge-installer, fabric, quilt).
+        """
+        # Primary: modLoaderType enum (most reliable)
+        loader_type_id = file.get("modLoaderType", 0)
+        if loader_type_id in CurseForgeHelper._MOD_LOADER_TYPE_MAP:
+            return dict(CurseForgeHelper._MOD_LOADER_TYPE_MAP[loader_type_id])
+
+        # Fallback: scan gameVersions strings (e.g. ["1.20.1", "Forge"])
+        for version_str in file.get("gameVersions", []):
+            key = version_str.lower()
+            if key in CurseForgeHelper._GAME_VERSION_LOADER_MAP:
+                return dict(CurseForgeHelper._GAME_VERSION_LOADER_MAP[key])
+
+        return None
 
     @staticmethod
     def _get_jar_candidates(basenames: list) -> list:

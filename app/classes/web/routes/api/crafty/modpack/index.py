@@ -15,6 +15,8 @@ import orjson
 
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.crafty_permissions import EnumPermissionsCrafty
+from app.classes.models.servers import HelperServers
+from app.classes.controllers.servers_controller import ServersController
 from app.classes.shared.curseforge_helper import CurseForgeError, CurseForgeHelper
 from app.classes.shared.websocket_manager import WebSocketManager
 from app.classes.web.base_api_handler import BaseApiHandler
@@ -185,11 +187,14 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
                 },
             )
 
+        detected_loader = pack_file.get("detected_loader")  # dict or None
+
         _active_downloads.add(user_id)
 
         thread = threading.Thread(
             target=self._run_download,
-            args=(user_id, download_url, staging_dir, archive_name, file_size, cf),
+            args=(user_id, download_url, staging_dir, archive_name, file_size, cf,
+                  detected_loader),
             daemon=True,
         )
         thread.start()
@@ -210,7 +215,8 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
             },
         )
 
-    def _run_download(self, user_id, download_url, staging_dir, archive_name, total_size, cf):
+    def _run_download(self, user_id, download_url, staging_dir, archive_name, total_size,
+                      cf, detected_loader=None):
         dest_path = Path(staging_dir) / archive_name
 
         _download_state[user_id] = {
@@ -222,6 +228,7 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
             "jar_candidates": [],
             "script_candidates": [],
             "is_installer": False,
+            "detected_loader": detected_loader,
             "error": None,
         }
 
@@ -238,7 +245,7 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
                     user_id, "modpack_download_progress", {"percent": 100}
                 )
                 launch_info = cf.detect_launch_info(str(dest_path))
-                self._finish_complete(user_id, archive_name, launch_info)
+                self._finish_complete(user_id, archive_name, launch_info, detected_loader)
                 return
 
             ctx = ssl.create_default_context(cafile=certifi.where())
@@ -280,7 +287,7 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
                 return
 
             launch_info = cf.detect_launch_info(str(dest_path))
-            self._finish_complete(user_id, archive_name, launch_info)
+            self._finish_complete(user_id, archive_name, launch_info, detected_loader)
 
         except Exception as e:
             logger.error("Modpack download failed for user %s: %s", user_id, e)
@@ -291,7 +298,7 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
         finally:
             _active_downloads.discard(user_id)
 
-    def _finish_complete(self, user_id, archive_name, launch_info):
+    def _finish_complete(self, user_id, archive_name, launch_info, detected_loader=None):
         payload = {
             "archive_name": archive_name,
             "detected_jar": launch_info["jarfile"],
@@ -299,6 +306,7 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
             "jar_candidates": launch_info["jar_candidates"],
             "script_candidates": launch_info["script_candidates"],
             "is_installer": launch_info["is_installer"],
+            "detected_loader": detected_loader,
         }
         WebSocketManager().broadcast_user(user_id, "modpack_download_complete", payload)
         _download_state[user_id] = {
@@ -313,6 +321,136 @@ class ApiCraftyModpackFetchHandler(BaseApiHandler):
             user_id, "modpack_download_error", {"error": error_msg}
         )
         _download_state[user_id] = {"status": "error", "error": error_msg}
+
+
+class ApiCraftyModpackInstallLoaderHandler(BaseApiHandler):
+    """
+    POST /api/v2/crafty/modpack/install-loader
+
+    Downloads a mod loader installer (Forge, NeoForge, Fabric, Quilt) into an
+    existing server directory, then updates the server's execution command to
+    run the installer with --installServer on first start.
+
+    Called immediately after POST /api/v2/servers succeeds (Phase 2b) when the
+    imported modpack contained no JARs or scripts of its own.
+    """
+
+    def post(self):
+        auth_data = self.authenticate_user()
+        if not auth_data:
+            return
+
+        _, exec_user_crafty_permissions, _, _, exec_user, _ = auth_data
+
+        if EnumPermissionsCrafty.SERVER_CREATION not in exec_user_crafty_permissions:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "NOT_AUTHORIZED",
+                    "error_data": "You do not have permission to create servers",
+                },
+            )
+
+        try:
+            data = orjson.loads(self.request.body)
+        except Exception:
+            return self.finish_json(
+                400,
+                {"status": "error", "error": "INVALID_JSON",
+                 "error_data": "Request body is not valid JSON"},
+            )
+
+        server_id   = data.get("server_id", "").strip()
+        loader_type = data.get("loader_type", "").strip()    # e.g. "forge-installer"
+        loader_ver  = data.get("loader_version", "").strip() # e.g. "1.20.1-47.4.18"
+        java_sel    = data.get("java_selection", "java") or "java"
+
+        if not server_id or not loader_type or not loader_ver:
+            return self.finish_json(
+                400,
+                {"status": "error", "error": "MISSING_FIELDS",
+                 "error_data": "server_id, loader_type, and loader_version are required"},
+            )
+
+        # Verify the server exists and belongs to the calling user
+        try:
+            server_obj = self.controller.servers.get_server_obj(server_id)
+        except Exception:
+            return self.finish_json(
+                404,
+                {"status": "error", "error": "SERVER_NOT_FOUND",
+                 "error_data": f"Server {server_id} not found"},
+            )
+
+        server_dir = server_obj.path
+
+        # Find the JarCache category that contains the requested loader type
+        bucket_data = self.controller.big_bucket.get_bucket_data() or {}
+        category = next(
+            (cat for cat, cat_data in bucket_data.items()
+             if loader_type in cat_data.get("types", {})),
+            None,
+        )
+        if category is None:
+            return self.finish_json(
+                400,
+                {"status": "error", "error": "LOADER_NOT_IN_CACHE",
+                 "error_data": f"'{loader_type}' not found in Crafty's JAR cache. "
+                               "Try refreshing the cache from the New Server page."},
+            )
+
+        # Verify the requested version exists
+        versions = (
+            bucket_data.get(category, {})
+            .get("types", {})
+            .get(loader_type, {})
+            .get("versions", {})
+        )
+        if loader_ver not in versions:
+            return self.finish_json(
+                400,
+                {"status": "error", "error": "LOADER_VERSION_NOT_FOUND",
+                 "error_data": f"Version '{loader_ver}' not found for '{loader_type}'"},
+            )
+
+        # Build target path — filename matches Crafty's MODDED_TYPES naming convention
+        installer_filename = f"{loader_type}-{loader_ver}.jar"
+        target_path = os.path.join(server_dir, installer_filename)
+
+        # Build execution command — always --installServer for installer JARs
+        exec_cmd = (
+            f"java -Xms1024M -Xmx1024M -jar {installer_filename} --installServer"
+        )
+        if java_sel != "java":
+            updated = self.helper.get_execution_java(java_sel, exec_cmd)
+            if updated:
+                exec_cmd = updated.strip()
+
+        # Persist the execution command immediately so the server config is correct
+        # even if the user navigates away before the download finishes
+        server_obj.execution_command = exec_cmd
+        self.controller.servers.update_server(server_obj)
+
+        # Set status to "importing" so Crafty blocks server start during download
+        ServersController.set_import(server_id)
+
+        # Kick off async download — BigBucket calls finish_import(server_id, True)
+        # when done, which re-enables the start button and fires send_start_reload
+        self.controller.big_bucket.download_jar(
+            category, loader_type, loader_ver, target_path, server_id
+        )
+
+        return self.finish_json(
+            200,
+            {
+                "status": "ok",
+                "data": {
+                    "installer_filename": installer_filename,
+                    "execution_command": exec_cmd,
+                },
+            },
+        )
 
 
 class ApiCraftyModpackStatusHandler(BaseApiHandler):

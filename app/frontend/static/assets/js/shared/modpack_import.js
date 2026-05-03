@@ -4,7 +4,8 @@
  * WebSocket events consumed:
  *   modpack_download_progress  { percent: 0-100 }
  *   modpack_download_complete  { archive_name, detected_jar, launch_script,
- *                                jar_candidates, script_candidates, is_installer }
+ *                                jar_candidates, script_candidates, is_installer,
+ *                                detected_loader }
  *   modpack_download_error     { error: <error_code_or_message> }
  *
  * Polling fallback (GET /api/v2/crafty/modpack/status) kicks in every 3 s
@@ -25,6 +26,7 @@
   var _minecraftVersion = "";
   var _cfModId = null;
   var _cfFileId = null;
+  var _detectedLoader = null;   // { type, display_name } or null
 
   // Polling / de-duplication
   var _downloadFinished = false;
@@ -128,8 +130,187 @@
     }
   }
 
+  // ── Loader type → display name map (mirrors backend _MOD_LOADER_TYPE_MAP) ─
+  var _LOADER_DISPLAY_NAMES = {
+    "forge-installer":    "Forge",
+    "neoforge-installer": "NeoForge",
+    "fabric":             "Fabric",
+    "quilt":              "Quilt",
+  };
+
+  // ── Loader version picker (no-JAR / no-script packs) ────────────────────
+  function initLoaderPicker(detectedLoader) {
+    var pickerPanel = document.getElementById("loader-picker-panel");
+    var typeWrap    = document.getElementById("loader-type-wrap");
+    var typeSel     = document.getElementById("loader-type-select");
+    var nameEl      = document.getElementById("loader-display-name");
+    var verSel      = document.getElementById("loader-version-select");
+    if (!pickerPanel) return;
+
+    // Always show the picker — never fall back to static links
+    pickerPanel.classList.remove("d-none");
+
+    if (detectedLoader && detectedLoader.type) {
+      // Auto-detected: hide type selector, set name, fetch versions immediately
+      if (typeWrap) typeWrap.classList.add("d-none");
+      if (nameEl) nameEl.textContent = detectedLoader.display_name || detectedLoader.type;
+      fetchLoaderVersions(detectedLoader.type);
+    } else {
+      // Unknown loader: show type selector, let user drive
+      if (typeWrap) typeWrap.classList.remove("d-none");
+      if (nameEl) nameEl.textContent = "Mod Loader";
+      if (verSel) verSel.innerHTML = '<option value="">Select a loader above</option>';
+      if (typeSel) {
+        typeSel.value = "";
+        typeSel.onchange = function () {
+          var type = typeSel.value;
+          if (!type) {
+            if (verSel) verSel.innerHTML = '<option value="">Select a loader above</option>';
+            if (nameEl) nameEl.textContent = "Mod Loader";
+            _detectedLoader = null;
+            return;
+          }
+          var displayName = _LOADER_DISPLAY_NAMES[type] || type;
+          if (nameEl) nameEl.textContent = displayName;
+          _detectedLoader = { type: type, display_name: displayName };
+          fetchLoaderVersions(type);
+        };
+      }
+    }
+  }
+
+  function fetchLoaderVersions(loaderType) {
+    var sel    = document.getElementById("loader-version-select");
+    var status = document.getElementById("loader-install-status");
+    if (sel) sel.innerHTML = '<option value="">Loading versions…</option>';
+
+    fetch("/api/v2/crafty/JarCache")
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.status !== "ok" || !res.data) throw new Error("JarCache unavailable");
+
+        var versions = [];
+        Object.values(res.data).forEach(function (cat) {
+          var typeData = (cat.types || {})[loaderType];
+          if (typeData && typeData.versions) {
+            versions = Object.keys(typeData.versions);
+          }
+        });
+
+        if (!versions.length) throw new Error("No versions found for " + loaderType);
+
+        versions.sort().reverse();
+
+        if (sel) {
+          sel.innerHTML = "";
+          versions.forEach(function (v) {
+            var opt = document.createElement("option");
+            opt.value = v;
+            opt.textContent = v;
+            if (_minecraftVersion && v.startsWith(_minecraftVersion + "-")) {
+              opt.selected = true;
+            }
+            sel.appendChild(opt);
+          });
+        }
+        if (status) status.textContent = "";
+      })
+      .catch(function (err) {
+        if (sel) sel.innerHTML = '<option value="">Failed to load versions</option>';
+        if (status) status.textContent = "Could not load versions: " + err.message;
+      });
+  }
+
+  // ── Two-step Phase 2 for loader install ──────────────────────────────────
+  function createServerForLoader(installerFilename, loaderVersion) {
+    var statusEl = document.getElementById("loader-install-status");
+    markActive("step-finalize");
+
+    var form          = document.getElementById("modpack-form");
+    var javaVersionEl = document.getElementById("jar-java-version");
+    var javaSelection = javaVersionEl ? javaVersionEl.value : "java";
+    var serverPort    = parseInt(form.querySelector("[name=port]").value, 10);
+
+    var payload = {
+      name: form.querySelector("[name=name]").value.trim(),
+      monitoring_type: "minecraft_java",
+      create_type: "minecraft_java",
+      minecraft_java_monitoring_data: { host: "127.0.0.1", port: serverPort },
+      minecraft_java_create_data: {
+        create_type: "import_server",
+        import_server_create_data: {
+          archive_name:           _archiveName,
+          archive_internal_path:  "",
+          jarfile:                installerFilename,
+          mem_min:                parseFloat(form.querySelector("[name=mem_min]").value),
+          mem_max:                parseFloat(form.querySelector("[name=mem_max]").value),
+          server_properties_port: serverPort,
+          agree_to_eula:          true,
+          java_selection:         javaSelection,
+        },
+      },
+    };
+
+    var roleSelects = form.querySelectorAll("[name=roles]");
+    var roles = [];
+    roleSelects.forEach(function (sel) {
+      Array.from(sel.selectedOptions || []).forEach(function (opt) {
+        roles.push(parseInt(opt.value, 10));
+      });
+    });
+    if (roles.length) payload.roles = roles;
+
+    // Phase 2a: create and extract the server
+    fetch("/api/v2/servers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (res.status !== "ok") {
+          throw new Error(res.error_data || res.error || "Server creation failed");
+        }
+        var serverId = res.data && res.data.new_server_uuid;
+        if (!serverId) throw new Error("No server ID returned");
+
+        var loaderDisplayName = (_detectedLoader && _detectedLoader.display_name)
+          ? _detectedLoader.display_name : "loader";
+        if (statusEl) statusEl.textContent = "Downloading " + loaderDisplayName + " installer…";
+        markDone("step-extract");
+
+        // Phase 2b: download the loader installer into the server directory
+        return fetch("/api/v2/crafty/modpack/install-loader", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            server_id:      serverId,
+            loader_type:    _detectedLoader.type,
+            loader_version: loaderVersion,
+            java_selection: javaSelection,
+          }),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res2) {
+            if (res2.status !== "ok") {
+              throw new Error(res2.error_data || res2.error || "Loader install failed");
+            }
+            markDone("step-finalize");
+            window.location.href = "/panel/server_detail?id=" + serverId;
+          });
+      })
+      .catch(function (err) {
+        markError("step-finalize");
+        showError(err.message);
+        submitDisable(false);
+        var loaderBtn = document.getElementById("loader-install-btn");
+        if (loaderBtn) loaderBtn.disabled = false;
+        if (statusEl) statusEl.textContent = "";
+      });
+  }
+
   // ── JAR config panel ─────────────────────────────────────────────────────
-  function showJarConfigPanel(jarCandidates, scriptCandidates, isInstaller) {
+  function showJarConfigPanel(jarCandidates, scriptCandidates, isInstaller, detectedLoader) {
     var panel         = document.getElementById("jar-config-panel");
     var list          = document.getElementById("jar-candidates-list");
     var overrideWrap  = document.getElementById("jar-override-wrap");
@@ -174,11 +355,12 @@
       if (installerNote) installerNote.classList.toggle("d-none", !isInstaller);
       if (javaWrap) javaWrap.classList.remove("d-none");
     } else {
-      // Neither JARs nor scripts found — show manual input and mod loader install links
+      // Neither JARs nor scripts found — show loader picker
       if (overrideWrap) overrideWrap.classList.remove("d-none");
       if (noJarsPanel)  noJarsPanel.classList.remove("d-none");
       if (installerNote) installerNote.classList.add("d-none");
       if (javaWrap) javaWrap.classList.remove("d-none");
+      initLoaderPicker(detectedLoader || null);
     }
 
     panel.classList.remove("d-none");
@@ -187,19 +369,20 @@
   // ── Called when download completes (from WS event or polling) ────────────
   function onDownloadComplete(data) {
     markDone("step-download");
-    _archiveName  = data.archive_name  || _archiveName;
-    _detectedJar  = data.detected_jar  || "";
-    _launchScript = data.launch_script || "";
+    _archiveName    = data.archive_name   || _archiveName;
+    _detectedJar    = data.detected_jar   || "";
+    _launchScript   = data.launch_script  || "";
+    _detectedLoader = data.detected_loader || null;
 
     var jarCandidates    = data.jar_candidates    || [];
     var scriptCandidates = data.script_candidates || [];
     var isInstaller      = !!data.is_installer;
 
     markActive("step-extract");
-    showJarConfigPanel(jarCandidates, scriptCandidates, isInstaller);
+    showJarConfigPanel(jarCandidates, scriptCandidates, isInstaller, _detectedLoader);
   }
 
-  // ── Phase 2: create the server ───────────────────────────────────────────
+  // ── Phase 2: create the server (JAR / script path) ───────────────────────
   function createServer(jarOverride) {
     setStep("step-finalize", "active");
 
@@ -291,6 +474,23 @@
     var javaWrap = document.getElementById("jar-java-version-wrap");
     if (javaWrap) javaWrap.classList.remove("d-none");
 
+    // Reset loader picker
+    _detectedLoader = null;
+    var loaderTypeWrap = document.getElementById("loader-type-wrap");
+    if (loaderTypeWrap) loaderTypeWrap.classList.add("d-none");
+    var loaderTypeSel = document.getElementById("loader-type-select");
+    if (loaderTypeSel) { loaderTypeSel.value = ""; loaderTypeSel.onchange = null; }
+    var loaderNameEl = document.getElementById("loader-display-name");
+    if (loaderNameEl) loaderNameEl.textContent = "Mod Loader";
+    var loaderVerSel = document.getElementById("loader-version-select");
+    if (loaderVerSel) loaderVerSel.innerHTML = '<option value="">Select a loader above</option>';
+    var loaderStatus = document.getElementById("loader-install-status");
+    if (loaderStatus) loaderStatus.textContent = "";
+    var loaderBtn = document.getElementById("loader-install-btn");
+    if (loaderBtn) loaderBtn.disabled = false;
+    var loaderSkipBtn = document.getElementById("loader-skip-btn");
+    if (loaderSkipBtn) loaderSkipBtn.disabled = false;
+
     _downloadFinished = false;
     stopPolling();
   }
@@ -313,32 +513,46 @@
       });
     }
 
-    // JAR confirm button — reads selected radio or text fallback
+    // Single "Create Server" button — handles JAR, script, loader, and skip flows
     var jarConfirmBtn = document.getElementById("jar-confirm-btn");
     if (jarConfirmBtn) {
       jarConfirmBtn.addEventListener("click", function () {
-        var selected = "";
+        var noJarsPanel = document.getElementById("no-jars-panel");
+        var inLoaderMode = noJarsPanel && !noJarsPanel.classList.contains("d-none");
 
-        // Try radio buttons first
-        var radios = document.querySelectorAll('[name="jar_select"]');
-        for (var i = 0; i < radios.length; i++) {
-          if (radios[i].checked) {
-            selected = radios[i].value;
-            break;
+        if (inLoaderMode) {
+          // Loader mode: install if a version is chosen, otherwise skip
+          var verSel = document.getElementById("loader-version-select");
+          var loaderVersion = verSel ? verSel.value : "";
+          var panel = document.getElementById("jar-config-panel");
+          if (panel) panel.classList.add("d-none");
+          markDone("step-extract");
+
+          if (loaderVersion && _detectedLoader && _detectedLoader.type) {
+            var statusEl = document.getElementById("loader-install-status");
+            if (statusEl) statusEl.textContent = "Creating server…";
+            var installerFilename = _detectedLoader.type + "-" + loaderVersion + ".jar";
+            createServerForLoader(installerFilename, loaderVersion);
+          } else {
+            createServer("");
           }
+          return;
         }
 
-        // Fall back to manual text input
+        // JAR / script mode: read selected radio or text fallback
+        var selected = "";
+        var radios = document.querySelectorAll('[name="jar_select"]');
+        for (var i = 0; i < radios.length; i++) {
+          if (radios[i].checked) { selected = radios[i].value; break; }
+        }
         if (!selected) {
           var jarIn = document.getElementById("jar-override");
           selected = jarIn ? jarIn.value.trim() : "";
         }
-
         if (!selected) {
           alert("Please select or enter the server JAR filename.");
           return;
         }
-
         _detectedJar = selected;
         var panel = document.getElementById("jar-config-panel");
         if (panel) panel.classList.add("d-none");

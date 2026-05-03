@@ -458,3 +458,135 @@ def test_api_get_network_error_raises_cf_api_error():
         with pytest.raises(CurseForgeError) as exc_info:
             cf._api_get("/mods/1", "key")
     assert exc_info.value.error_code == "CF_API_ERROR"
+
+
+# ---------------------------------------------------------------------------
+# get_mod_loader — loader detection from file metadata
+# ---------------------------------------------------------------------------
+
+def test_get_mod_loader_forge_by_enum():
+    file = {"modLoaderType": 1, "gameVersions": ["1.21.1"]}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "forge-installer", "display_name": "Forge"}
+
+
+def test_get_mod_loader_fabric_by_enum():
+    file = {"modLoaderType": 4, "gameVersions": []}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "fabric", "display_name": "Fabric"}
+
+
+def test_get_mod_loader_quilt_by_enum():
+    file = {"modLoaderType": 5, "gameVersions": []}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "quilt", "display_name": "Quilt"}
+
+
+def test_get_mod_loader_neoforge_by_enum():
+    file = {"modLoaderType": 6, "gameVersions": []}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "neoforge-installer", "display_name": "NeoForge"}
+
+
+def test_get_mod_loader_enum_zero_falls_back_to_game_versions():
+    file = {"modLoaderType": 0, "gameVersions": ["1.20.1", "Forge"]}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "forge-installer", "display_name": "Forge"}
+
+
+def test_get_mod_loader_missing_enum_falls_back_to_game_versions():
+    file = {"gameVersions": ["1.20.1", "NeoForge"]}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "neoforge-installer", "display_name": "NeoForge"}
+
+
+def test_get_mod_loader_game_versions_case_insensitive():
+    file = {"modLoaderType": 0, "gameVersions": ["1.20.1", "FABRIC"]}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result == {"type": "fabric", "display_name": "Fabric"}
+
+
+def test_get_mod_loader_returns_none_for_unknown_enum():
+    file = {"modLoaderType": 99, "gameVersions": []}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result is None
+
+
+def test_get_mod_loader_returns_none_when_no_loader_info():
+    file = {"modLoaderType": 0, "gameVersions": ["1.20.1", "Java 21"]}
+    result = CurseForgeHelper.get_mod_loader(file)
+    assert result is None
+
+
+def test_get_mod_loader_returns_independent_copy():
+    """Modifying the returned dict does not alter the class-level map."""
+    file = {"modLoaderType": 1}
+    result = CurseForgeHelper.get_mod_loader(file)
+    result["type"] = "mutated"
+    again = CurseForgeHelper.get_mod_loader(file)
+    assert again["type"] == "forge-installer"
+
+
+def test_get_server_pack_file_includes_detected_loader():
+    """get_server_pack_file should embed detected_loader in the returned dict."""
+    cf = CurseForgeHelper()
+    client_files = [{"id": 100, "serverPackFileId": 200, "gameVersions": ["1.21.1"]}]
+    server_pack = {
+        "id": 200, "modLoaderType": 1,
+        "displayName": "v1.2-server", "gameVersions": ["1.21.1", "Forge"],
+        "fileLength": 100, "downloadUrl": "https://edge.forgecdn.net/200.zip",
+    }
+
+    def fake_api_get(path, key):
+        if "/files/200" in path:
+            return {"data": server_pack}
+        return {"data": client_files}
+
+    cf._api_get = Mock(side_effect=fake_api_get)
+    result = cf.get_server_pack_file(12345, "key")
+    assert result["detected_loader"] == {"type": "forge-installer", "display_name": "Forge"}
+
+
+def test_get_server_pack_file_strategy1_falls_back_to_client_file_for_loader():
+    """When the server pack file has no loader info, Strategy 1 falls back to
+    the client file that referenced it (which reliably has modLoaderType set)."""
+    cf = CurseForgeHelper()
+    # Client file has modLoaderType=1 (Forge); server pack file has none
+    client_files = [{"id": 100, "serverPackFileId": 200,
+                     "modLoaderType": 1, "gameVersions": ["1.20.1"]}]
+    server_pack = {
+        "id": 200, "modLoaderType": 0, "gameVersions": ["1.20.1"],
+        "fileLength": 100, "downloadUrl": "https://edge.forgecdn.net/200.zip",
+    }
+
+    def fake_api_get(path, key):
+        if "/files/200" in path:
+            return {"data": server_pack}
+        return {"data": client_files}
+
+    cf._api_get = Mock(side_effect=fake_api_get)
+    result = cf.get_server_pack_file(12345, "key")
+    assert result["detected_loader"] == {"type": "forge-installer", "display_name": "Forge"}
+
+
+def test_get_server_pack_file_strategy2_falls_back_to_client_files_for_loader():
+    """RLCraft-style packs: standalone server pack file has no loader metadata;
+    Strategy 2 should fall back to the client files fetched during Strategy 1."""
+    cf = CurseForgeHelper()
+    # Client files: Forge modpack, no serverPackFileId
+    client_files = [{"id": 100, "modLoaderType": 0,
+                     "gameVersions": ["1.12.2", "Forge"]}]
+    # Standalone server pack: no loader info at all
+    server_pack_files = [{"id": 300, "modLoaderType": 0, "gameVersions": ["1.12.2"],
+                          "fileLength": 100,
+                          "downloadUrl": "https://edge.forgecdn.net/300.zip"}]
+
+    def fake_api_get(path, key):
+        if "isServerPack" in path:
+            return {"data": server_pack_files}
+        return {"data": client_files}
+
+    cf._api_get = Mock(side_effect=fake_api_get)
+    result = cf.get_server_pack_file(285109, "key")  # 285109 = RLCraft mod ID
+    assert result["id"] == 300
+    assert result["detected_loader"] == {"type": "forge-installer", "display_name": "Forge"}

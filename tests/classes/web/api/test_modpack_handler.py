@@ -385,6 +385,7 @@ def test_run_download_broadcasts_complete_on_success(tmp_path):
             "jar_candidates": ["server.jar"],
             "script_candidates": [],
             "is_installer": False,
+            "detected_loader": None,
         },
     )
 
@@ -650,3 +651,186 @@ def test_status_unauthenticated_returns_early():
     with patch("app.classes.web.routes.api.crafty.modpack.index.Helpers"):
         handler.get()
     handler.finish_json.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# ApiCraftyModpackInstallLoaderHandler
+# ---------------------------------------------------------------------------
+
+from app.classes.web.routes.api.crafty.modpack.index import ApiCraftyModpackInstallLoaderHandler
+
+
+def _bucket_data():
+    return {
+        "Mc_java_servers": {
+            "types": {
+                "forge-installer": {
+                    "versions": {
+                        "1.20.1-47.4.18": {},
+                        "1.21.1-51.0.0":  {},
+                    }
+                },
+                "fabric": {
+                    "versions": {
+                        "1.20.1-0.15.11": {},
+                    }
+                },
+            }
+        }
+    }
+
+
+def _make_install_loader_handler(body=None, permissions=None):
+    if permissions is None:
+        permissions = [EnumPermissionsCrafty.SERVER_CREATION]
+    if body is None:
+        body = {
+            "server_id":      "abc-123",
+            "loader_type":    "forge-installer",
+            "loader_version": "1.20.1-47.4.18",
+            "java_selection": "java",
+        }
+
+    auth_data = (
+        [], permissions, [], False,
+        {"user_id": 1, "superuser": False, "lang": "en_EN"}, "",
+    )
+
+    server_obj = Mock()
+    server_obj.path = "/srv/crafty/servers/abc-123"
+    server_obj.execution_command = ""
+
+    controller = Mock()
+    controller.servers.get_server_obj = Mock(return_value=server_obj)
+    controller.servers.update_server = Mock()
+    controller.big_bucket.get_bucket_data = Mock(return_value=_bucket_data())
+    controller.big_bucket.download_jar = Mock()
+
+    helper = Mock()
+    helper.get_execution_java = Mock(return_value=None)
+
+    handler = ApiCraftyModpackInstallLoaderHandler.__new__(ApiCraftyModpackInstallLoaderHandler)
+    handler.request = Mock()
+    handler.request.body = json.dumps(body).encode()
+    handler.controller = controller
+    handler.helper = helper
+    handler.authenticate_user = Mock(return_value=auth_data)
+    handler.finish_json = Mock()
+    return handler
+
+
+def test_install_loader_unauthenticated_returns_early():
+    handler = _make_install_loader_handler()
+    handler.authenticate_user = Mock(return_value=None)
+    handler.post()
+    handler.finish_json.assert_not_called()
+
+
+def test_install_loader_missing_permission_returns_error():
+    handler = _make_install_loader_handler(permissions=[])
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 400
+    assert args[1]["error"] == "NOT_AUTHORIZED"
+
+
+def test_install_loader_invalid_json_returns_error():
+    handler = _make_install_loader_handler()
+    handler.request.body = b"not-json"
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 400
+    assert args[1]["error"] == "INVALID_JSON"
+
+
+def test_install_loader_missing_server_id_returns_error():
+    handler = _make_install_loader_handler(body={
+        "loader_type": "forge-installer", "loader_version": "1.20.1-47.4.18"
+    })
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 400
+    assert args[1]["error"] == "MISSING_FIELDS"
+
+
+def test_install_loader_missing_loader_type_returns_error():
+    handler = _make_install_loader_handler(body={
+        "server_id": "abc", "loader_version": "1.20.1-47.4.18"
+    })
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 400
+    assert args[1]["error"] == "MISSING_FIELDS"
+
+
+def test_install_loader_server_not_found_returns_error():
+    handler = _make_install_loader_handler()
+    handler.controller.servers.get_server_obj = Mock(side_effect=Exception("not found"))
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 404
+    assert args[1]["error"] == "SERVER_NOT_FOUND"
+
+
+def test_install_loader_unknown_loader_type_returns_error():
+    handler = _make_install_loader_handler(body={
+        "server_id": "abc-123",
+        "loader_type": "unknown-loader",
+        "loader_version": "1.20.1-47.4.18",
+    })
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 400
+    assert args[1]["error"] == "LOADER_NOT_IN_CACHE"
+
+
+def test_install_loader_version_not_found_returns_error():
+    handler = _make_install_loader_handler(body={
+        "server_id": "abc-123",
+        "loader_type": "forge-installer",
+        "loader_version": "9.99.9-does-not-exist",
+    })
+    handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 400
+    assert args[1]["error"] == "LOADER_VERSION_NOT_FOUND"
+
+
+def test_install_loader_success_returns_ok():
+    handler = _make_install_loader_handler()
+    with patch("app.classes.web.routes.api.crafty.modpack.index.ServersController") as MockSC:
+        handler.post()
+    args = handler.finish_json.call_args[0]
+    assert args[0] == 200
+    assert args[1]["status"] == "ok"
+    data = args[1]["data"]
+    assert data["installer_filename"] == "forge-installer-1.20.1-47.4.18.jar"
+    assert "--installServer" in data["execution_command"]
+
+
+def test_install_loader_success_calls_download_jar():
+    handler = _make_install_loader_handler()
+    with patch("app.classes.web.routes.api.crafty.modpack.index.ServersController"):
+        handler.post()
+    assert handler.controller.big_bucket.download_jar.called
+    call_args = handler.controller.big_bucket.download_jar.call_args[0]
+    assert call_args[1] == "forge-installer"
+    assert call_args[2] == "1.20.1-47.4.18"
+    assert call_args[4] == "abc-123"
+
+
+def test_install_loader_success_sets_execution_command():
+    handler = _make_install_loader_handler()
+    server_obj = handler.controller.servers.get_server_obj.return_value
+    with patch("app.classes.web.routes.api.crafty.modpack.index.ServersController"):
+        handler.post()
+    assert "forge-installer-1.20.1-47.4.18.jar" in server_obj.execution_command
+    assert "--installServer" in server_obj.execution_command
+    handler.controller.servers.update_server.assert_called_once_with(server_obj)
+
+
+def test_install_loader_success_sets_import_lock():
+    handler = _make_install_loader_handler()
+    with patch("app.classes.web.routes.api.crafty.modpack.index.ServersController") as MockSC:
+        handler.post()
+    MockSC.set_import.assert_called_once_with("abc-123")
