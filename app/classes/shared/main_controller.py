@@ -61,7 +61,11 @@ def _escape_vars_java_path(path: str) -> str:
 
 
 def _patch_variables_txt_java(zip_path: str, java_path: str) -> bool:
-    """Patch the JAVA= line in variables.txt inside a ServerPackCreator ZIP.
+    """Patch JAVA= and SKIP_JAVA_CHECK= in variables.txt inside a ServerPackCreator ZIP.
+
+    When an explicit Java path is supplied, the launch script's built-in Java
+    version check would reject or override our selection, so SKIP_JAVA_CHECK is
+    set to true alongside the JAVA= update.
 
     Uses zipfile append mode so only the small text file is rewritten — the
     rest of the (potentially large) ZIP is untouched. extractall() processes
@@ -86,6 +90,8 @@ def _patch_variables_txt_java(zip_path: str, java_path: str) -> bool:
     for line in original.splitlines(keepends=True):
         if line.startswith("JAVA="):
             patched_lines.append(f'JAVA="{escaped}"\n')
+        elif line.startswith("SKIP_JAVA_CHECK="):
+            patched_lines.append("SKIP_JAVA_CHECK=true\n")
         else:
             patched_lines.append(line)
     patched = "".join(patched_lines)
@@ -97,7 +103,7 @@ def _patch_variables_txt_java(zip_path: str, java_path: str) -> bool:
         logger.warning("Could not patch variables.txt in ZIP: %s", exc)
         return False
 
-    logger.info("Patched JAVA= in %s → %s", var_name, java_path)
+    logger.info("Patched JAVA= in %s → %s, SKIP_JAVA_CHECK=true", var_name, java_path)
     return True
 
 
