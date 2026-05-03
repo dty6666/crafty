@@ -1,0 +1,219 @@
+{% extends ../base.html %}
+
+{% block title %}Crafty Controller - Import Modpack{% end %}
+{% block content %}
+<link rel="stylesheet" href="../../static/assets/css/vendors/bootstrap-select-1.13.18.css">
+<div class="content-wrapper" id="modpack-wrapper">
+  <ul class="nav nav-pills tab-simple-styled" role="tablist">
+    <li class="nav-item term-nav-item">
+      <a class="nav-link" href="/server/step1" role="tab" aria-selected="false">
+        <i class="ph-fill ph-file-text"></i>Minecraft-Java</a>
+    </li>
+    <li class="nav-item term-nav-item">
+      <a class="nav-link" href="/server/bedrock_step1" role="tab" aria-selected="false">
+        <i class="ph-fill ph-file-text"></i>Minecraft-Bedrock</a>
+    </li>
+    <li class="nav-item term-nav-item">
+      <a class="nav-link" href="/server/hytale_step1" role="tab" aria-selected="false">
+        <i class="ph-fill ph-file-text"></i>Hytale</a>
+    </li>
+    {% if data.get("experimental") %}
+    <li class="nav-item term-nav-item">
+      <a class="nav-link" href="/server/steam_cmd_step1" role="tab" aria-selected="false">
+        <i class="ph-fill ph-file-text"></i>Steam-CMD&nbsp;<span id="steam-badge"
+          title="{{ translate('serverWizard', 'experimentalFeature', data['lang']) }}" class="text-primary"><i
+            class="ph ph-flask"></i></span></a>
+    </li>
+    {% end %}
+    <li class="nav-item term-nav-item">
+      <a class="nav-link active" href="/server/modpack_step1" role="tab" aria-selected="true">
+        <i class="ph-fill ph-package"></i>Import Modpack</a>
+    </li>
+  </ul>
+
+  <div class="row">
+    <!-- Phase 1: Import form -->
+    <div class="col-lg-6 grid-margin stretch-card" id="modpack-form-col">
+      <div class="card">
+        <div class="card-body">
+          <h4>Import Modpack Server</h4>
+          <br>
+          <form id="modpack-form">
+
+            <div class="form-group">
+              <label>Platform</label>
+              <div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="platform" id="platform-cf"
+                    value="curseforge" checked>
+                  <label class="form-check-label" for="platform-cf">CurseForge</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="platform" id="platform-modrinth"
+                    value="modrinth" disabled>
+                  <label class="form-check-label text-muted" for="platform-modrinth">Modrinth
+                    <small>(coming soon)</small></label>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="modpack-input">Modpack</label>
+              <input type="text" class="form-control" id="modpack-input" name="modpack_input"
+                placeholder="all-the-mods-10, mod ID, or full CurseForge URL" required>
+            </div>
+
+            <div class="form-group">
+              <label>CurseForge API Key</label>
+              {% if data.get('saved_cf_key_set') %}
+              <div class="form-check mb-2">
+                <input class="form-check-input" type="checkbox" id="use-saved-key" checked>
+                <label class="form-check-label" for="use-saved-key">Use saved API key</label>
+              </div>
+              <div id="api-key-input-wrap" class="d-none">
+                <input type="password" class="form-control" id="cf-api-key" name="api_key"
+                  placeholder="Paste a different key to override">
+                <div class="form-check mt-1">
+                  <input class="form-check-input" type="checkbox" id="save-key" name="save_key">
+                  <label class="form-check-label" for="save-key">Save this key for future use</label>
+                </div>
+              </div>
+              {% else %}
+              <input type="password" class="form-control" id="cf-api-key" name="api_key"
+                placeholder="Paste your API key" required>
+              <small class="form-text text-muted">
+                Get a free key at
+                <a href="https://console.curseforge.com/#/api-keys" target="_blank" rel="noopener noreferrer">
+                  console.curseforge.com</a>
+              </small>
+              <div class="form-check mt-1">
+                <input class="form-check-input" type="checkbox" id="save-key" name="save_key">
+                <label class="form-check-label" for="save-key">Save this key for future use</label>
+              </div>
+              {% end %}
+            </div>
+
+            <div class="form-group">
+              <label for="mp-server-name">{{ translate('serverWizard', 'serverName', data['lang']) }}</label>
+              <input type="text" class="form-control" id="mp-server-name" name="name"
+                placeholder="{{ translate('serverWizard', 'myNewServer', data['lang']) }}" required>
+            </div>
+
+            <h4 class="card-title">{{ translate('serverWizard', 'quickSettings', data['lang']) }}
+              <small class="text-none"> - {{ translate('serverWizard', 'quickSettingsDescription', data['lang']) }}</small>
+            </h4>
+            <hr>
+
+            <div class="row">
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="mp-mem-min">{{ translate('serverWizard', 'minMem', data['lang']) }}
+                    <small> - {{ translate('serverWizard', 'sizeInGB', data['lang']) }}</small></label>
+                  <input type="number" class="form-control" id="mp-mem-min" name="mem_min"
+                    value="1" step="0.5" min="0.5" required>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="form-group">
+                  <label for="mp-mem-max">{{ translate('serverWizard', 'maxMem', data['lang']) }}
+                    <small> - {{ translate('serverWizard', 'sizeInGB', data['lang']) }}</small></label>
+                  <input type="number" class="form-control" id="mp-mem-max" name="mem_max"
+                    value="4" step="0.5" min="0.5" required>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="mp-port">{{ translate('serverWizard', 'serverPort', data['lang']) }}
+                <small> - {{ translate('serverWizard', 'defaultPort', data['lang']) }}</small></label>
+              <input type="number" class="form-control" id="mp-port" name="port"
+                value="25565" step="1" min="1" max="65535" required>
+            </div>
+
+            <div class="form-group">
+              <p class="mb-0 p-0" aria-expanded="true">{{ translate('serverWizard', 'addRole', data['lang']) }}
+                <small class="text-none"> - {{ translate('serverWizard', 'autoCreate', data['lang']) }}</small>
+              </p>
+              {% include "../panel/parts/role_select.html" %}
+            </div>
+
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" id="mp-eula" required>
+              <label class="form-check-label" for="mp-eula">
+                I agree to the
+                <a href="https://www.minecraft.net/en-us/eula" target="_blank" rel="noopener noreferrer">Minecraft EULA</a>
+              </label>
+            </div>
+
+            <button type="submit" class="btn btn-primary mr-2" id="mp-submit-btn">Import Modpack</button>
+            <button type="reset" class="btn btn-danger mr-2">{{ translate('serverWizard', 'resetForm', data['lang']) }}</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Phase 2: Progress card -->
+    <div class="col-lg-6 grid-margin stretch-card" id="modpack-progress-col">
+      <div class="card">
+        <div class="card-body">
+          <h4>Import Progress</h4>
+          <br>
+          <ul class="list-unstyled" id="modpack-steps">
+            <li id="step-lookup" class="mb-2">
+              <i class="ph ph-circle step-icon"></i>
+              <span>Looking up modpack on CurseForge...</span>
+            </li>
+            <li id="step-serverpack" class="mb-2">
+              <i class="ph ph-circle step-icon"></i>
+              <span>Finding server pack...</span>
+            </li>
+            <li id="step-download" class="mb-2">
+              <i class="ph ph-circle step-icon"></i>
+              <span>Downloading server pack...</span>
+              <div class="progress mt-1 d-none" id="dl-progress-wrap">
+                <div class="progress-bar" id="dl-bar" role="progressbar"
+                  style="width: 0%" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+              </div>
+            </li>
+            <li id="step-extract" class="mb-2">
+              <i class="ph ph-circle step-icon"></i>
+              <span>Extracting files...</span>
+            </li>
+            <li id="step-finalize" class="mb-2">
+              <i class="ph ph-circle step-icon"></i>
+              <span>Finalizing server...</span>
+            </li>
+          </ul>
+
+          <div id="modpack-error" class="alert alert-danger d-none" role="alert"></div>
+
+          <!-- Shown only when JAR auto-detection fails -->
+          <div id="jar-fallback" class="d-none mt-3">
+            <div class="alert alert-warning">
+              Could not auto-detect the server JAR. Please enter the filename below.
+            </div>
+            <div class="form-group">
+              <label for="jar-override">Server JAR filename</label>
+              <input type="text" class="form-control" id="jar-override" placeholder="server.jar">
+            </div>
+            <button class="btn btn-primary" id="jar-confirm-btn">Create Server</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<link rel="stylesheet" href="/static/assets/css/partial/crafty-wizard.css">
+<style>
+  #modpack-progress-col { display: none; }
+  .step-done .step-icon::before { content: "\e1c8"; color: #28a745; } /* ph-check-circle */
+  .step-pending .step-icon { opacity: 0.4; }
+  .step-active .step-icon { color: #007bff; }
+  .step-error .step-icon { color: #dc3545; }
+</style>
+{% end %}
+
+{% block js %}
+<script src="/static/assets/js/shared/modpack_import.js"></script>
+<script src="../../static/assets/js/shared/bootstrap-select-1.13.18.js"></script>
+{% end %}

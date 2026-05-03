@@ -163,6 +163,10 @@ class ServerHandler(BaseHandler):
             if page_data["server_types"] is None:
                 page_data["server_types"] = []
                 page_data["js_server_types"] = []
+            page_data["saved_cf_key_set"] = bool(
+                self.helper.get_setting("curseforge_api_key", "")
+            )
+            page_data["java_versions"] = [v for v in Helpers.find_java_installs() if v]
             template = "server/wizard.html"
 
         if page == "bedrock_step1":
@@ -209,6 +213,18 @@ class ServerHandler(BaseHandler):
                 return
             page_data["server_api"] = True
             template = "server/hytale_wizard.html"
+
+        if page == "modpack_step1":
+            if not superuser and not self.controller.crafty_perms.can_create_server(
+                exec_user["user_id"]
+            ):
+                self.redirect(SERVER_CREATOR_ERROR)
+                return
+            page_data["server_api"] = True
+            page_data["saved_cf_key_set"] = bool(
+                self.helper.get_setting("curseforge_api_key", "")
+            )
+            template = "server/modpack_wizard.html"
 
         self.render(
             template,

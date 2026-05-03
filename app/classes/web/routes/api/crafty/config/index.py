@@ -192,6 +192,11 @@ config_json_schema = {
             "error": "typeInteger",
             "fill": True,
         },
+        "curseforge_api_key": {
+            "type": "string",
+            "error": "typeString",
+            "fill": True,
+        },
     },
     "additionalProperties": False,
     "minProperties": 1,

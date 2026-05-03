@@ -351,6 +351,13 @@ new_server_schema = {
                             "error": "typeBool",
                             "fill": True,
                         },
+                        "java_selection": {
+                            "title": "Java version",
+                            "description": "Java binary path or 'java' for system default",
+                            "type": "string",
+                            "error": "typeString",
+                            "fill": True,
+                        },
                     },
                 },
             },
