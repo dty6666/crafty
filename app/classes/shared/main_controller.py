@@ -53,7 +53,7 @@ class Controller:
         self.file_helper: FileHelpers = file_helper
         self.import_helper: ImportHelpers = import_helper
 
-        self.big_bucket: BigBucket = BigBucket(helper)
+        self.big_bucket: BigBucket = BigBucket(helper, file_helper)
 
         self.users_helper: HelperUsers = HelperUsers(database, self.helper)
         self.totp_helper: HelperTOTP = HelperTOTP(database)

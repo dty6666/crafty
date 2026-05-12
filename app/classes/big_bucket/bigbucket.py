@@ -8,7 +8,6 @@ import requests
 
 from app.classes.controllers.servers_controller import ServersController
 from app.classes.models.server_permissions import PermissionsServers
-from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.shared.websocket_manager import WebSocketManager
 
 logger = logging.getLogger(__name__)
@@ -16,8 +15,9 @@ logger = logging.getLogger(__name__)
 
 
 class BigBucket:
-    def __init__(self, helper):
+    def __init__(self, helper, file_helper):
         self.helper = helper
+        self.file_helper = file_helper
         # remove any trailing slash from config.json
         # url since we add it on all the calls
         self.base_url = str(
@@ -244,7 +244,7 @@ class BigBucket:
         jar_dir = os.path.dirname(path)
         jar_name = os.path.basename(path)
         logger.info(fetch_url)
-        success = FileHelpers.ssl_get_file(fetch_url, jar_dir, jar_name)
+        success = self.file_helper.ssl_get_file(fetch_url, jar_dir, jar_name)
 
         # Post-download actions
         if success:

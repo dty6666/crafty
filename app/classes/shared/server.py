@@ -1589,7 +1589,7 @@ class ServerInstance:
             jar_dir = os.path.dirname(current_executable)
             jar_file_name = os.path.basename(current_executable)
 
-            downloaded = FileHelpers.ssl_get_file(
+            downloaded = self.file_helper.ssl_get_file(
                 self.settings["executable_update_url"], jar_dir, jar_file_name
             )
         elif self.server_object.type == "hytale":
