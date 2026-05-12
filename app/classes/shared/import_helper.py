@@ -29,7 +29,7 @@ class ImportHelpers:
     def __init__(self, helper, file_helper):
         self.file_helper: FileHelpers = file_helper
         self.helper: Helpers = helper
-        self.big_bucket = BigBucket(helper)
+        self.big_bucket = BigBucket(helper, file_helper)
 
     def import_zipped_server(
         self,
