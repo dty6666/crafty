@@ -11,7 +11,7 @@ import subprocess
 import html
 import glob
 import json
-import select
+import queue
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from zoneinfo import ZoneInfoNotFoundError
@@ -137,6 +137,28 @@ class ServerOutBuf:
         self.line_buffer = ""
         ServerOutBuf.lines[self.server_id] = []
 
+
+    def start_reader(self):
+        self._queue = queue.Queue()
+
+        def reader():
+            text_wrapper = io.TextIOWrapper(
+                self.proc.stdout,
+                encoding="UTF-8",
+                errors="ignore",
+                newline=None,
+                line_buffering=True
+            )
+
+            while True:
+                line = text_wrapper.readline()
+                if not line:
+                    break
+                self._queue.put(line)
+
+        t = threading.Thread(target=reader, daemon=True)
+        t.start()
+
     def process_line(self, line):
         linetemp = line.rstrip("\n")
         new_lines = linetemp.split("\n")
@@ -152,7 +174,7 @@ class ServerOutBuf:
             del ServerOutBuf.lines[self.server_id][:x]
 
     def check(self, batch_size=20, timeout=0.00):
-        fd = self.proc.stdout.fileno()
+        '''fd = self.proc.stdout.fileno()
 
         text_wrapper = io.TextIOWrapper(
             self.proc.stdout,
@@ -161,45 +183,31 @@ class ServerOutBuf:
             newline=None,
             line_buffering=True,
         )
-
+        '''
         buffer = []
+        self.start_reader()
 
         while True:
             # Check if new data available (non-blocking)
-            rlist, _, _ = select.select([fd], [], [], timeout)
+            #rlist, _, _ = select.select([fd], [], [], timeout)
 
-            if rlist:
-                line = text_wrapper.readline()
-
-                if not line:
-                    # EOF reached
-                    break
-
+            try:
+                line = self._queue.get(timeout=timeout)
                 buffer.append(line)
 
-                # Batch size reached -> process buffer
                 if len(buffer) >= batch_size:
                     self.process_line("".join(buffer))
                     buffer.clear()
 
-            else:
-                # Timeout -> process buffer
+            except queue.Empty:
+                # Timeout → flush
                 if buffer:
                     self.process_line("".join(buffer))
                     buffer.clear()
 
-            # Process terminated?
-            if self.proc.poll() is not None:
-                # read till end and print
-                while True:
-                    line = text_wrapper.readline()
-                    if not line:
-                        break
-                    buffer.append(line)
-
+            if self.proc.poll() is not None and self._queue.empty():
                 if buffer:
                     self.process_line("".join(buffer))
-
                 break
 
     def new_line_handler(self, new_line):
