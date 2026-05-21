@@ -181,16 +181,7 @@ class ServerOutBuf:
             del ServerOutBuf.lines[self.server_id][:x]
 
     def check(self, batch_size=20, timeout=0.00):
-        '''fd = self.proc.stdout.fileno()
 
-        text_wrapper = io.TextIOWrapper(
-            self.proc.stdout,
-            encoding="UTF-8",
-            errors="ignore",
-            newline=None,
-            line_buffering=True,
-        )
-        '''
         buffer = []
         self.start_reader()
 
