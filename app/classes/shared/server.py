@@ -197,7 +197,7 @@ class ServerOutBuf:
                     buffer.clear()
 
             except queue.Empty:
-                # Timeout → flush
+                # If timeout then flush
                 if buffer:
                     self.process_line("".join(buffer))
                     buffer.clear()
