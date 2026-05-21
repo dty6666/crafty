@@ -144,7 +144,6 @@ class ServerOutBuf:
         self.line_buffer = ""
         ServerOutBuf.lines[self.server_id] = []
 
-
     def start_reader(self):
         self._queue = queue.Queue()
 
@@ -154,7 +153,7 @@ class ServerOutBuf:
                 encoding="UTF-8",
                 errors="ignore",
                 newline=None,
-                line_buffering=True
+                line_buffering=True,
             )
 
             while True:
@@ -187,7 +186,7 @@ class ServerOutBuf:
 
         while True:
             # Check if new data available (non-blocking)
-            #rlist, _, _ = select.select([fd], [], [], timeout)
+            # rlist, _, _ = select.select([fd], [], [], timeout)
 
             try:
                 line = self._queue.get(timeout=timeout)
