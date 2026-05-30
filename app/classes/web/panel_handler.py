@@ -242,7 +242,7 @@ class PanelHandler(BaseHandler):
         )
 
         api_key, token_data, exec_user = self.current_user
-        if exec_user.get("require_password_change"):
+        if self.is_password_change_required(exec_user, token_data):
             self.redirect("/login")
             return
         superuser = exec_user["superuser"]
