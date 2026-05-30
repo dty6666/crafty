@@ -1,10 +1,4 @@
-import logging
-
-from peewee import PeeweeException
-
 from app.classes.web.base_api_handler import BaseApiHandler
-
-logger = logging.getLogger(__name__)
 
 
 class ApiServersServerStopAllHandler(BaseApiHandler):
@@ -50,30 +44,22 @@ class ApiServersServerStopAllHandler(BaseApiHandler):
         )
 
         # Queue individual stop commands
-        successful = 0
-        failed = 0
         for server in running_servers:
-            try:
-                self.controller.management.send_command(
-                    user["user_id"],
-                    server["id"],
-                    self.get_remote_ip(),
-                    "stop_server",
-                    None,
-                )
-                successful += 1
-            except PeeweeException as e:
-                logger.error(f"Failed to queue stop for server {server['id']}: {e}")
-                failed += 1
+            self.controller.management.send_command(
+                user["user_id"],
+                server["id"],
+                self.get_remote_ip(),
+                "stop_server",
+                None,
+            )
 
         return self.finish_json(
             200,
             {
                 "status": "ok",
                 "data": {
-                    "message": f"Stopping {successful} server(s)",
-                    "count": successful,
-                    "failed": failed,
+                    "message": f"Stopping {len(running_servers)} server(s)",
+                    "count": len(running_servers),
                 },
             },
         )
