@@ -10,9 +10,6 @@ import subprocess
 import threading
 import time
 from contextlib import redirect_stderr
-import html
-import glob
-import json
 import queue
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
