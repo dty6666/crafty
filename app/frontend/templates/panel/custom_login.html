@@ -248,28 +248,25 @@
                       </div>
                     </div>
                     <div class="form-group row">
-                      <label class="col-sm-3 col-form-label" for="embed_file">{{ translate('customLogin', 'embedImageUpload', data['lang']) }}</label>
-                      <div class="col-sm-9">
-                        <div id="embed_upload_input" class="input-group">
-                          <div class="custom-file">
-                            <input type="file" class="custom-file-input" id="embed_file" name="embed_file" multiple="false">
-                            <label id="embedFileLabel" class="custom-file-label" for="embed_file">{{ translate('customLogin', 'embedImageUpload', data['lang']) }}</label>
-                          </div>
-                          <div class="input-group-append">
-                            <button type="button" class="btn btn-info" id="embed-upload-button" onclick="uploadFile('embed', $('#embed_file')[0].files[0])" disabled>UPLOAD</button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="form-group row">
                       <label class="col-sm-3 col-form-label" for="og_image">{{ translate('customLogin', 'embedImageSelect', data['lang']) }}</label>
                       <div class="col-sm-9">
-                        <select class="form-select form-control form-control-lg select-css" id="og_image" name="og_image">
-                          <option value="">{{ translate('customLogin', 'embedImageDefault', data['lang']) }}</option>
-                          {% for image in data["embed_images"] %}
-                          <option value="{{ image }}" {% if image == data['embed_settings']['image'] %}selected{% end %}>{{ image }}</option>
-                          {% end %}
-                        </select>
+                        <div class="d-flex align-items-start">
+                          <img id="embed_thumb" src="{% if data['embed_settings']['image'] %}/static/assets/images/embed/{{ data['embed_settings']['image'] }}{% else %}/static/assets/images/Crafty_4-0.png{% end %}" alt="embed image preview" style="width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--card-banner-bg, #444); border-radius: 4px; margin-right: 1rem;">
+                          <div class="flex-grow-1">
+                            <input type="file" id="embed_file" name="embed_file" accept="image/*" class="d-none">
+                            <button type="button" class="btn btn-info mb-2" id="embed-upload-new">{{ translate('customLogin', 'embedUploadNew', data['lang']) }}</button>
+                            <div class="form-group">
+                              <label for="og_image">{{ translate('customLogin', 'embedChooseExisting', data['lang']) }}</label>
+                              <select class="form-select form-control form-control-lg select-css" id="og_image" name="og_image">
+                                <option value="">{{ translate('customLogin', 'embedImageDefault', data['lang']) }}</option>
+                                {% for image in data["embed_images"] %}
+                                <option value="{{ image }}" {% if image == data['embed_settings']['image'] %}selected{% end %}>{{ image }}</option>
+                                {% end %}
+                              </select>
+                            </div>
+                            <div id="embed_progress"></div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                     <div class="form-group">
