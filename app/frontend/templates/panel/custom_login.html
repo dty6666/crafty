@@ -397,20 +397,58 @@
     }
   })
 
+  // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
+  let pendingEmbedFile = null;
+
+  // "Upload new" opens the hidden file dialog
+  $('#embed-upload-new').click(function () {
+    $('#embed_file').click();
+  });
+
+  // Picking a file previews it locally and stashes it for upload on Save
   $('#embed_file').change(function () {
-    if ($('#embed_file').val()) {
-      $('#embed-upload-button').prop("disabled", false);
-      document.getElementById("embedFileLabel").innerHTML =
-        $('#embed_file').val().split('\\').pop().split('/').pop();
+    const file = this.files[0];
+    if (!file) {
+      return;
     }
+    pendingEmbedFile = file;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      $('#embed_thumb').attr('src', e.target.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Choosing an existing image clears any pending upload and previews the choice
+  $('#og_image').change(function () {
+    pendingEmbedFile = null;
+    const selected = $(this).val();
+    const src = selected
+      ? `/static/assets/images/embed/${selected}`
+      : `/static/assets/images/Crafty_4-0.png`;
+    $('#embed_thumb').attr('src', src);
   });
 
   $('.save-embed').click(async function () {
+    const button = $(this);
+    button.prop('disabled', true);
+
+    // Upload a newly-picked file first; on failure, stop (uploadFile alerts).
+    let imageName = $('#og_image').find(":selected").val();
+    if (pendingEmbedFile) {
+      const ok = await uploadFile('embed', pendingEmbedFile, null, 0, null, null, 'embed_progress');
+      if (!ok) {
+        button.prop('disabled', false);
+        return;
+      }
+      imageName = pendingEmbedFile.name;
+    }
+
     const payload = {
       og_enabled: $('#og_enabled').is(':checked'),
       og_title: $('#og_title').val(),
       og_description: $('#og_description').val(),
-      og_image: $('#og_image').find(":selected").val(),
+      og_image: imageName,
       og_color: $('#og_color').val(),
     };
     const token = getCookie("_xsrf");
@@ -423,6 +461,7 @@
     if (responseData.status === "ok") {
       window.location.reload();
     } else {
+      button.prop('disabled', false);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
     }
   });
