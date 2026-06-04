@@ -460,7 +460,22 @@
     });
     let responseData = await res.json();
     if (responseData.status === "ok") {
-      window.location.reload();
+      // Reflect a newly-uploaded image in the dropdown without a full reload
+      if (pendingEmbedFile) {
+        const select = $('#og_image');
+        if (!select.find(`option[value="${imageName}"]`).length) {
+          select.append(new Option(imageName, imageName));
+        }
+        select.val(imageName);
+        pendingEmbedFile = null;
+      }
+      // Replace the spinner with a checkmark, then fade it out and restore the button
+      button.html('<i class="ph ph-check"></i> ' + originalLabel);
+      setTimeout(function () {
+        button.find('i').fadeOut(600, function () {
+          button.prop('disabled', false).html(originalLabel);
+        });
+      }, 2000);
     } else {
       button.prop('disabled', false).html(originalLabel);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
