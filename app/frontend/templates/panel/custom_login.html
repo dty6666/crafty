@@ -214,6 +214,72 @@
               </div>
             </div>
           </div>
+
+          <div class="row">
+            <div class="col-md-12 col-lg-12 grid-margin stretch-card">
+              <div class="card">
+                <div class="card-body">
+                  <h4>{{ translate('customLogin', 'embedTitle', data['lang']) }}</h4>
+                  <hr>
+                  <p>{{ translate('customLogin', 'embedHelp', data['lang']) }}</p>
+                  <form id="embed_form">
+                    <div class="form-group row">
+                      <label class="col-sm-3 col-form-label" for="og_enabled">{{ translate('customLogin', 'embedEnabled', data['lang']) }}</label>
+                      <div class="col-sm-9">
+                        <input type="checkbox" id="og_enabled" name="og_enabled" {% if data['embed_settings']['enabled'] %}checked{% end %}>
+                      </div>
+                    </div>
+                    <div class="form-group row">
+                      <label class="col-sm-3 col-form-label" for="og_title">{{ translate('customLogin', 'embedTitleField', data['lang']) }}</label>
+                      <div class="col-sm-9">
+                        <input type="text" class="form-control" id="og_title" name="og_title" maxlength="255" value="{{ data['embed_settings']['title'] }}" placeholder="Crafty Controller">
+                      </div>
+                    </div>
+                    <div class="form-group row">
+                      <label class="col-sm-3 col-form-label" for="og_description">{{ translate('customLogin', 'embedDescriptionField', data['lang']) }}</label>
+                      <div class="col-sm-9">
+                        <input type="text" class="form-control" id="og_description" name="og_description" maxlength="255" value="{{ data['embed_settings']['description'] }}">
+                      </div>
+                    </div>
+                    <div class="form-group row">
+                      <label class="col-sm-3 col-form-label" for="og_color">{{ translate('customLogin', 'embedColorField', data['lang']) }}</label>
+                      <div class="col-sm-9">
+                        <input type="color" class="form-control" id="og_color" name="og_color" value="{{ data['embed_settings']['color'] }}">
+                      </div>
+                    </div>
+                    <div class="form-group row">
+                      <label class="col-sm-3 col-form-label" for="embed_file">{{ translate('customLogin', 'embedImageUpload', data['lang']) }}</label>
+                      <div class="col-sm-9">
+                        <div id="embed_upload_input" class="input-group">
+                          <div class="custom-file">
+                            <input type="file" class="custom-file-input" id="embed_file" name="embed_file" multiple="false">
+                            <label id="embedFileLabel" class="custom-file-label" for="embed_file">{{ translate('customLogin', 'embedImageUpload', data['lang']) }}</label>
+                          </div>
+                          <div class="input-group-append">
+                            <button type="button" class="btn btn-info" id="embed-upload-button" onclick="uploadFile('embed', $('#embed_file')[0].files[0])" disabled>UPLOAD</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="form-group row">
+                      <label class="col-sm-3 col-form-label" for="og_image">{{ translate('customLogin', 'embedImageSelect', data['lang']) }}</label>
+                      <div class="col-sm-9">
+                        <select class="form-select form-control form-control-lg select-css" id="og_image" name="og_image">
+                          <option value="">{{ translate('customLogin', 'embedImageDefault', data['lang']) }}</option>
+                          {% for image in data["embed_images"] %}
+                          <option value="{{ image }}" {% if image == data['embed_settings']['image'] %}selected{% end %}>{{ image }}</option>
+                          {% end %}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="form-group">
+                      <button class="btn btn-outline-success save-embed" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -333,6 +399,36 @@
       });
     }
   })
+
+  $('#embed_file').change(function () {
+    if ($('#embed_file').val()) {
+      $('#embed-upload-button').prop("disabled", false);
+      document.getElementById("embedFileLabel").innerHTML =
+        $('#embed_file').val().split('\\').pop().split('/').pop();
+    }
+  });
+
+  $('.save-embed').click(async function () {
+    const payload = {
+      og_enabled: $('#og_enabled').is(':checked'),
+      og_title: $('#og_title').val(),
+      og_description: $('#og_description').val(),
+      og_image: $('#og_image').find(":selected").val(),
+      og_color: $('#og_color').val(),
+    };
+    const token = getCookie("_xsrf");
+    let res = await fetch(`/api/v2/crafty/config/embed`, {
+      method: 'PATCH',
+      headers: { 'X-XSRFToken': token },
+      body: JSON.stringify(payload),
+    });
+    let responseData = await res.json();
+    if (responseData.status === "ok") {
+      window.location.reload();
+    } else {
+      bootbox.alert({ title: responseData.error, message: responseData.error_data });
+    }
+  });
 
   $(document).ready(function () {
     let opacity = parseInt($("#modal_opacity").val());
