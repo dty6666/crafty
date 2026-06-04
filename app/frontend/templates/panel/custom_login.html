@@ -431,14 +431,15 @@
 
   $('.save-embed').click(async function () {
     const button = $(this);
-    button.prop('disabled', true);
+    const originalLabel = button.html();
+    button.prop('disabled', true).html('<i class="ph ph-spinner-gap ph-spin"></i> ' + originalLabel);
 
     // Upload a newly-picked file first; on failure, stop (uploadFile alerts).
     let imageName = $('#og_image').find(":selected").val();
     if (pendingEmbedFile) {
       const ok = await uploadFile('embed', pendingEmbedFile, null, 0, null, null, 'embed_progress');
       if (!ok) {
-        button.prop('disabled', false);
+        button.prop('disabled', false).html(originalLabel);
         return;
       }
       imageName = pendingEmbedFile.name;
@@ -461,7 +462,7 @@
     if (responseData.status === "ok") {
       window.location.reload();
     } else {
-      button.prop('disabled', false);
+      button.prop('disabled', false).html(originalLabel);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
     }
   });
