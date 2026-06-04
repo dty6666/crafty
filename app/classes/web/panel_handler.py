@@ -1039,6 +1039,25 @@ class PanelHandler(BaseHandler):
                 page_data["login_opacity"] = (
                     self.controller.management.get_login_opacity()
                 )
+                self.helper.ensure_dir_exists(
+                    os.path.join(
+                        self.controller.project_root,
+                        "app/frontend/static/assets/images/embed",
+                    )
+                )
+                page_data["embed_settings"] = (
+                    self.controller.management.get_embed_settings()
+                )
+                page_data["embed_images"] = [
+                    item
+                    for item in os.listdir(
+                        os.path.join(
+                            self.controller.project_root,
+                            "app/frontend/static/assets/images/embed",
+                        )
+                    )
+                    if item != ".gitkeep"
+                ]
 
                 page_data["active_link"] = "custom_login"
                 template = "panel/custom_login.html"
