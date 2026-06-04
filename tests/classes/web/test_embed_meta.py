@@ -9,7 +9,6 @@ from app.classes.web.embed_meta import (
 )
 from app.classes.web.routes.api.crafty.config.index import embed_json_schema
 
-
 BASE = "https://panel.example.com"
 
 
