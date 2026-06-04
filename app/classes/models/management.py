@@ -256,6 +256,40 @@ class HelpersManagement:
         ).execute()
 
     @staticmethod
+    def get_embed_settings():
+        settings = (
+            CraftySettings.select(
+                CraftySettings.og_enabled,
+                CraftySettings.og_title,
+                CraftySettings.og_description,
+                CraftySettings.og_image,
+                CraftySettings.og_color,
+            )
+            .where(CraftySettings.id == 1)
+            .first()
+        )
+        return {
+            "enabled": settings.og_enabled,
+            "title": settings.og_title,
+            "description": settings.og_description,
+            "image": settings.og_image,
+            "color": settings.og_color,
+        }
+
+    @staticmethod
+    def set_embed_settings(data):
+        fields = {
+            "og_enabled": CraftySettings.og_enabled,
+            "og_title": CraftySettings.og_title,
+            "og_description": CraftySettings.og_description,
+            "og_image": CraftySettings.og_image,
+            "og_color": CraftySettings.og_color,
+        }
+        update = {column: data[key] for key, column in fields.items() if key in data}
+        if update:
+            CraftySettings.update(update).where(CraftySettings.id == 1).execute()
+
+    @staticmethod
     def get_master_server_dir():
         settings = CraftySettings.select(CraftySettings.master_server_dir).where(
             CraftySettings.id == 1
