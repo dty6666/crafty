@@ -100,6 +100,7 @@ from app.classes.web.routes.api.crafty.check import ApiCraftyCheck
 from app.classes.web.routes.api.crafty.config.index import (
     ApiCraftyConfigIndexHandler,
     ApiCraftyCustomizeIndexHandler,
+    ApiCraftyEmbedIndexHandler,
 )
 from app.classes.web.routes.api.crafty.config.server_dir import (
     ApiCraftyConfigServerDirHandler,
@@ -169,6 +170,11 @@ def api_handlers(handler_args):
         (
             r"/api/v2/crafty/config/customize/?",
             ApiCraftyCustomizeIndexHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/config/embed/?",
+            ApiCraftyEmbedIndexHandler,
             handler_args,
         ),
         (

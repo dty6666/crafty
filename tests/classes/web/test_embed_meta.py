@@ -50,3 +50,18 @@ def test_custom_values():
     assert meta["image"] == f"{BASE}/static/assets/images/embed/banner.png"
     assert meta["url"] == f"{BASE}/status"
     assert meta["color"] == "#abcdef"
+
+
+from jsonschema import validate, ValidationError
+import pytest
+
+from app.classes.web.routes.api.crafty.config.index import embed_json_schema
+
+
+def test_embed_schema_accepts_partial():
+    validate({"og_title": "Hi"}, embed_json_schema)  # should not raise
+
+
+def test_embed_schema_rejects_unknown_property():
+    with pytest.raises(ValidationError):
+        validate({"bogus": "x"}, embed_json_schema)
