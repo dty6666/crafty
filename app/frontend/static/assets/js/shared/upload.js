@@ -64,6 +64,8 @@ async function uploadFile(type, file = null, path = null, file_num = 0, fileId =
         url = `/api/v2/servers/${serverId}/files/upload/`;
     } else if (type === "background") {
         url = `/api/v2/crafty/admin/upload/`;
+    } else if (type === "embed") {
+        url = `/api/v2/crafty/admin/upload/embed/`;
     } else if (type === "import") {
         url = `/api/v2/servers/import/upload/`;
     }
@@ -169,6 +171,10 @@ async function uploadFile(type, file = null, path = null, file_num = 0, fileId =
             document.getElementById("lower_half").hidden = false;
             $("#root_upload_button").click();
         } else if (type === "background") {
+            setTimeout(function () {
+                location.href = `/panel/custom_login`;
+            }, 2000);
+        } else if (type === "embed") {
             setTimeout(function () {
                 location.href = `/panel/custom_login`;
             }, 2000);

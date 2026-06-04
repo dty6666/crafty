@@ -109,7 +109,10 @@ from app.classes.web.routes.api.crafty.clogs.index import ApiCraftyLogIndexHandl
 from app.classes.web.routes.api.crafty.clogs.support import ApiCraftySupportIndexHandler
 from app.classes.web.routes.api.crafty.imports.index import ApiImportFilesIndexHandler
 from app.classes.web.routes.api.crafty.imports.upload import APIServerImportUpload
-from app.classes.web.routes.api.crafty.config.upload import APICraftyCustomizeUpload
+from app.classes.web.routes.api.crafty.config.upload import (
+    APICraftyCustomizeUpload,
+    APICraftyEmbedUpload,
+)
 from app.classes.web.routes.api.crafty.exe_cache import (
     ApiCraftyJarCacheIndexHandler,
     ApiCraftySteamCacheIndexHandler,
@@ -383,6 +386,11 @@ def api_handlers(handler_args):
         (
             r"/api/v2/servers/([a-z0-9-]+)/files/zip/?",
             ApiServersServerFilesZipHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/admin/upload/embed/?",
+            APICraftyEmbedUpload,
             handler_args,
         ),
         (
