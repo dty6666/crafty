@@ -1,0 +1,52 @@
+from app.classes.web.embed_meta import (
+    build_embed_meta,
+    DEFAULT_TITLE,
+    DEFAULT_DESCRIPTION,
+    DEFAULT_IMAGE,
+)
+
+
+BASE = "https://panel.example.com"
+
+
+def _settings(**overrides):
+    base = {
+        "enabled": True,
+        "title": "",
+        "description": "",
+        "image": "",
+        "color": "#005cd1",
+    }
+    base.update(overrides)
+    return base
+
+
+def test_disabled_returns_none():
+    assert build_embed_meta(_settings(enabled=False), BASE, "/login") is None
+
+
+def test_defaults_when_blank():
+    meta = build_embed_meta(_settings(), BASE, "/login")
+    assert meta["title"] == DEFAULT_TITLE
+    assert meta["description"] == DEFAULT_DESCRIPTION
+    assert meta["image"] == f"{BASE}{DEFAULT_IMAGE}"
+    assert meta["url"] == f"{BASE}/login"
+    assert meta["color"] == "#005cd1"
+
+
+def test_custom_values():
+    meta = build_embed_meta(
+        _settings(
+            title="My Server",
+            description="Come play!",
+            image="banner.png",
+            color="#abcdef",
+        ),
+        BASE,
+        "/status",
+    )
+    assert meta["title"] == "My Server"
+    assert meta["description"] == "Come play!"
+    assert meta["image"] == f"{BASE}/static/assets/images/embed/banner.png"
+    assert meta["url"] == f"{BASE}/status"
+    assert meta["color"] == "#abcdef"
