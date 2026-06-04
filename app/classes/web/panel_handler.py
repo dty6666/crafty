@@ -1,6 +1,7 @@
 # pylint: disable=too-many-lines
 import time
 import datetime
+import mimetypes
 import os
 import typing as t
 import json
@@ -233,7 +234,12 @@ class PanelHandler(BaseHandler):
             "app/frontend/static/assets/images/embed",
         )
         self.helper.ensure_dir_exists(embed_dir)
-        return [item for item in os.listdir(embed_dir) if item != ".gitkeep"]
+        images = []
+        for item in os.listdir(embed_dir):
+            mime_type, _ = mimetypes.guess_type(item)
+            if mime_type and mime_type.startswith("image/"):
+                images.append(item)
+        return images
 
     @tornado.web.authenticated
     async def get(self, page):
