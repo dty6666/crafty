@@ -1,9 +1,13 @@
+from jsonschema import validate, ValidationError
+import pytest
+
 from app.classes.web.embed_meta import (
     build_embed_meta,
     DEFAULT_TITLE,
     DEFAULT_DESCRIPTION,
     DEFAULT_IMAGE,
 )
+from app.classes.web.routes.api.crafty.config.index import embed_json_schema
 
 
 BASE = "https://panel.example.com"
@@ -52,12 +56,6 @@ def test_custom_values():
     assert meta["color"] == "#abcdef"
 
 
-from jsonschema import validate, ValidationError
-import pytest
-
-from app.classes.web.routes.api.crafty.config.index import embed_json_schema
-
-
 def test_embed_schema_accepts_partial():
     validate({"og_title": "Hi"}, embed_json_schema)  # should not raise
 
@@ -65,3 +63,13 @@ def test_embed_schema_accepts_partial():
 def test_embed_schema_rejects_unknown_property():
     with pytest.raises(ValidationError):
         validate({"bogus": "x"}, embed_json_schema)
+
+
+def test_embed_schema_rejects_wrong_type():
+    with pytest.raises(ValidationError):
+        validate({"og_enabled": "yes"}, embed_json_schema)
+
+
+def test_embed_schema_rejects_empty_object():
+    with pytest.raises(ValidationError):
+        validate({}, embed_json_schema)

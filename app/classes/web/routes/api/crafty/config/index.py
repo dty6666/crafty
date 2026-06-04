@@ -574,8 +574,8 @@ class ApiCraftyEmbedIndexHandler(BaseApiHandler):
             )
 
         try:
-            data = json.loads(self.request.body)
-        except json.decoder.JSONDecodeError as e:
+            data = orjson.loads(self.request.body)
+        except orjson.JSONDecodeError as e:
             return self.finish_json(
                 400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
             )
