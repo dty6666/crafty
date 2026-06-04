@@ -14,6 +14,7 @@ from app.classes.shared.main_controller import Controller
 from app.classes.shared.translation import Translation
 from app.classes.shared.main_models import DatabaseShortcuts
 from app.classes.models.users import DoesNotExist
+from app.classes.web.embed_meta import build_embed_meta
 
 logger = logging.getLogger(__name__)
 auth_log = logging.getLogger("auth")
@@ -73,6 +74,12 @@ class BaseHandler(tornado.web.RequestHandler):
             or self.request.remote_ip
         )
         return remote_ip
+
+    def get_embed_meta(self, page_path):
+        """Build OG embed metadata for a public page, or None if disabled."""
+        settings = self.controller.management.get_embed_settings()
+        base_url = f"{self.request.protocol}://{self.request.host}"
+        return build_embed_meta(settings, base_url, page_path)
 
     current_user: t.Tuple[t.Optional[ApiKeys], t.Dict[str, t.Any], t.Dict[str, t.Any]]
     """
