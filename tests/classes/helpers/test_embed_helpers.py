@@ -1,7 +1,7 @@
 from jsonschema import validate, ValidationError
 import pytest
 
-from app.classes.web.embed_meta import (
+from app.classes.helpers.embed_helpers import (
     build_embed_meta,
     DEFAULT_TITLE,
     DEFAULT_DESCRIPTION,

@@ -10,11 +10,11 @@ from app.classes.models.server_permissions import EnumPermissionsServer
 from app.classes.models.users import ApiKeys
 from app.classes.helpers.helpers import Helpers
 from app.classes.helpers.file_helpers import FileHelpers
+from app.classes.helpers.embed_helpers import build_embed_meta
 from app.classes.shared.main_controller import Controller
 from app.classes.shared.translation import Translation
 from app.classes.shared.main_models import DatabaseShortcuts
 from app.classes.models.users import DoesNotExist
-from app.classes.web.embed_meta import build_embed_meta
 
 logger = logging.getLogger(__name__)
 auth_log = logging.getLogger("auth")
