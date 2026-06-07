@@ -31,8 +31,8 @@ import pytest
 
 from app.classes.controllers.users_controller import UsersController
 
-
 # ── Fixture ───────────────────────────────────────────────────────────────────
+
 
 @pytest.fixture
 def controller():
@@ -50,6 +50,7 @@ def controller():
 
 
 # ── VC1: valid token ──────────────────────────────────────────────────────────
+
 
 def test_get_user_id_by_api_token_valid_token_returns_user_id(controller):
     """
@@ -85,6 +86,7 @@ def test_get_user_id_by_api_token_returns_correct_id_among_multiple_users(contro
 
 # ── IC1: invalid JWT token ────────────────────────────────────────────────────
 
+
 def test_get_user_id_by_api_token_invalid_token_raises(controller):
     """
     IC1 — False branch
@@ -99,6 +101,7 @@ def test_get_user_id_by_api_token_invalid_token_raises(controller):
 
 # ── IC2: empty token ──────────────────────────────────────────────────────────
 
+
 def test_get_user_id_by_api_token_empty_string_raises(controller):
     """
     IC2 — False branch (lower boundary value of the string domain)
@@ -111,6 +114,7 @@ def test_get_user_id_by_api_token_empty_string_raises(controller):
 
 
 # ── Delegation check ──────────────────────────────────────────────────────────
+
 
 def test_get_user_id_by_api_token_delegates_to_authentication(controller):
     """

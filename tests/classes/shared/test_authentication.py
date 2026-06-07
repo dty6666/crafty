@@ -2,7 +2,7 @@
 TDD — Authentication.check_no_iat()
 Author: João Pedro Araújo De Freitas Lyra (232003661)
 Course: FGA0314 — Software Testing (UnB/FGA, 2026.1)
-
+ 
 Method developed via TDD:
     def check_no_iat(self, token) -> Optional[Dict[str, Any]]:
         try:
@@ -10,31 +10,30 @@ Method developed via TDD:
         except PyJWTError as error:
             logger.debug("Error while checking JWT token: ", exc_info=error)
             return None
-
+ 
 TDD Cycles:
     Cycle 1 — valid token → returns payload with user_id         (Red → Green)
     Cycle 2 — invalid token → returns None                       (Red → Green)
     Cycle 3 — token with iat=0 → returns payload (no iat check)  (Red → Green → Refactor)
-
+ 
 Techniques:
     White-Box — branch coverage of the try/except block
     Equivalence Partitioning — valid / invalid / old-iat token classes
 """
-
+ 
 import time
 from unittest.mock import MagicMock, patch
-
+ 
 import jwt
 import pytest
-
+ 
 from app.classes.shared.authentication import Authentication
-
-
+ 
 # ── Fixture ───────────────────────────────────────────────────────────────────
-
+ 
 SECRET = "test_secret_key_for_unit_tests_only"
-
-
+ 
+ 
 @pytest.fixture
 def auth():
     """
@@ -43,26 +42,24 @@ def auth():
     """
     helper = MagicMock()
     helper.random_string_generator.return_value = SECRET
-
-    with patch(
-        "app.classes.shared.authentication.ManagementController"
-    ) as mock_mc:
+ 
+    with patch("app.classes.shared.authentication.ManagementController") as mock_mc:
         # Simulate no key in the database → falls into except → uses random_string_generator
         mock_mc.get_crafty_api_key.side_effect = Exception("no db")
         mock_mc.set_crafty_api_key.return_value = None
-
+ 
         instance = Authentication(helper)
         # Force fixed secret so tokens generated in tests are predictable
         instance.secret = SECRET
-
+ 
     return instance
-
-
+ 
+ 
 def make_token(payload: dict, secret: str = SECRET) -> str:
     """Helper: generates a JWT token with an arbitrary payload."""
     return jwt.encode(payload, secret, algorithm="HS256")
-
-
+ 
+ 
 # ══════════════════════════════════════════════════════════════════════════════
 # CYCLE 1 — valid token → returns payload
 # ══════════════════════════════════════════════════════════════════════════════
@@ -73,7 +70,8 @@ def make_token(payload: dict, secret: str = SECRET) -> str:
 #        and returns the dict → test passes.
 # Refactor: no refactoring needed (method was already correct).
 # ══════════════════════════════════════════════════════════════════════════════
-
+ 
+ 
 def test_check_no_iat_valid_token_returns_payload(auth):
     """
     Cycle 1 — True branch (happy path)
@@ -81,13 +79,13 @@ def test_check_no_iat_valid_token_returns_payload(auth):
     Equivalence class: VC1 — valid JWT token.
     """
     token = make_token({"user_id": "42", "iat": int(time.time())})
-
+ 
     result = auth.check_no_iat(token)
-
+ 
     assert result is not None
     assert result["user_id"] == "42"
-
-
+ 
+ 
 def test_check_no_iat_returns_full_payload(auth):
     """
     Cycle 1 (second case) — Ensures all payload fields are returned,
@@ -95,13 +93,13 @@ def test_check_no_iat_returns_full_payload(auth):
     """
     payload = {"user_id": "7", "iat": int(time.time()), "role": "admin"}
     token = make_token(payload)
-
+ 
     result = auth.check_no_iat(token)
-
+ 
     assert result["user_id"] == "7"
     assert result["role"] == "admin"
-
-
+ 
+ 
 # ══════════════════════════════════════════════════════════════════════════════
 # CYCLE 2 — token with invalid signature → returns None
 # ══════════════════════════════════════════════════════════════════════════════
@@ -112,39 +110,42 @@ def test_check_no_iat_returns_full_payload(auth):
 # Green: except already caught PyJWTError → returns None → test passed.
 # Refactor: no refactoring needed.
 # ══════════════════════════════════════════════════════════════════════════════
-
+ 
+ 
 def test_check_no_iat_wrong_secret_returns_none(auth):
     """
     Cycle 2 — False branch (token with wrong signature)
     Equivalence class: IC1 — token signed with a different secret.
     """
-    token = make_token({"user_id": "42", "iat": int(time.time())}, secret="wrong_secret")
-
+    token = make_token(
+        {"user_id": "42", "iat": int(time.time())}, secret="wrong_secret"
+    )
+ 
     result = auth.check_no_iat(token)
-
+ 
     assert result is None
-
-
+ 
+ 
 def test_check_no_iat_malformed_token_returns_none(auth):
     """
     Cycle 2 (second case) — completely malformed token.
     Equivalence class: IC1 — string that is not a JWT.
     """
     result = auth.check_no_iat("this.is.not.a.jwt")
-
+ 
     assert result is None
-
-
+ 
+ 
 def test_check_no_iat_empty_string_returns_none(auth):
     """
     Cycle 2 — Lower boundary value: empty string.
     Equivalence class: IC1 — empty token.
     """
     result = auth.check_no_iat("")
-
+ 
     assert result is None
-
-
+ 
+ 
 # ══════════════════════════════════════════════════════════════════════════════
 # CYCLE 3 — check_no_iat does NOT validate IAT (unlike check())
 # ══════════════════════════════════════════════════════════════════════════════
@@ -155,7 +156,8 @@ def test_check_no_iat_empty_string_returns_none(auth):
 # Green: jwt.decode with algorithms=["HS256"] does not validate iat by default → passed.
 # Refactor: expected behavior documented as comments in the test code (this block).
 # ══════════════════════════════════════════════════════════════════════════════
-
+ 
+ 
 def test_check_no_iat_does_not_validate_iat_field(auth):
     """
     Cycle 3 — Behavior specification via TDD:
@@ -165,13 +167,13 @@ def test_check_no_iat_does_not_validate_iat_field(auth):
     temporal validity verification.
     """
     token = make_token({"user_id": "55", "iat": 0})
-
+ 
     result = auth.check_no_iat(token)
-
+ 
     assert result is not None
     assert result["user_id"] == "55"
-
-
+ 
+ 
 def test_check_no_iat_does_not_raise_on_invalid_token(auth):
     """
     Cycle 3 (second case) — Ensures the method NEVER propagates PyJWTError.
@@ -179,7 +181,8 @@ def test_check_no_iat_does_not_raise_on_invalid_token(auth):
     """
     # Token with wrong secret generates InvalidSignatureError (subclass of PyJWTError)
     token = make_token({"user_id": "1"}, secret="other_secret")
-
+ 
     # Must not raise any exception
     result = auth.check_no_iat(token)
     assert result is None
+ 
