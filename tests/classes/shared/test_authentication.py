@@ -322,3 +322,190 @@ def test_check_err_revoked_token_raises_value_error(mock_helper_users, auth):
 
     with pytest.raises(ValueError, match="Invalid token"):
         auth.check_err(token)
+
+
+"""
+TDD — Authentication.check_bool()
+Author: [Giovanni Dornelas Ferreira] ([232002664])
+
+Method developed via TDD:
+    def check_bool(self, token) -> bool:
+        return self.check(token) is not None
+
+TDD Cycles:
+    Cycle 1 — valid token → returns True                              (Red → Green)
+    Cycle 2 — invalid/malformed token → returns False                   (Red → Green)
+    Cycle 3 — revoked token (iat < valid_tokens_from) → returns False (Red → Green → Refactor)
+    Cycle 4 — token_id present but API key missing → returns False    (Red → Green)
+
+Techniques:
+    White-Box — branch coverage of `check(token) is not None`
+    Equivalence Partitioning — valid / cryptographically invalid / logically revoked tokens
+"""
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CYCLE 1 — valid token → returns True
+# ══════════════════════════════════════════════════════════════════════════════
+# Red: check_bool did not exist; tests specifying True/False behavior would fail
+#      with AttributeError. After adding the stub `return False`, valid-token
+#      tests failed because the expected return was True.
+# Green: minimal implementation `return self.check(token) is not None` made
+#        valid-token tests pass when check() returns a tuple.
+# Refactor: implementation already at minimum — no structural change needed.
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+@patch("app.classes.shared.authentication.HelperUsers")
+def test_check_bool_valid_token_returns_true(mock_helper_users, auth):
+    """
+    Cycle 1 — True branch (happy path)
+    Valid JWT, existing user, iat newer than valid_tokens_from → True.
+    Equivalence class: VC1 — fully valid and active token.
+    """
+    current_time = int(time.time())
+    token = make_token({"user_id": "42", "iat": current_time})
+
+    past_date = datetime.now(timezone.utc) - timedelta(days=1)
+    mock_helper_users.get_user.return_value = {
+        "id": "42",
+        "valid_tokens_from": past_date.strftime("%Y-%m-%d %H:%M:%S.%f%z"),
+    }
+
+    result = auth.check_bool(token)
+
+    assert result is True
+
+
+@patch("app.classes.shared.authentication.HelperUsers")
+def test_check_bool_valid_token_with_api_key_returns_true(mock_helper_users, auth):
+    """
+    Cycle 1 (second case) — token carries token_id and the API key exists.
+    Exercises the inner branch of check() where key is resolved successfully.
+    Equivalence class: VC2 — valid API-key token.
+    """
+    current_time = int(time.time())
+    token = make_token({"user_id": "7", "iat": current_time, "token_id": 3})
+
+    past_date = datetime.now(timezone.utc) - timedelta(days=1)
+    mock_helper_users.get_user_api_key.return_value = MagicMock()
+    mock_helper_users.get_user.return_value = {
+        "id": "7",
+        "valid_tokens_from": past_date,
+    }
+
+    result = auth.check_bool(token)
+
+    assert result is True
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CYCLE 2 — invalid/malformed token → returns False
+# ══════════════════════════════════════════════════════════════════════════════
+# Red: with stub `return True`, tests for invalid tokens failed (expected False).
+# Green: `return self.check(token) is not None` correctly maps check()==None to False.
+# Refactor: no refactoring needed.
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+def test_check_bool_wrong_secret_returns_false(auth):
+    """
+    Cycle 2 — False branch (cryptographic failure)
+    Token signed with a different secret. check() returns None → False.
+    Equivalence class: IC1 — token with invalid signature.
+    """
+    token = make_token(
+        {"user_id": "42", "iat": int(time.time())}, secret="wrong_secret"
+    )
+
+    result = auth.check_bool(token)
+
+    assert result is False
+
+
+def test_check_bool_malformed_token_returns_false(auth):
+    """
+    Cycle 2 (second case) — string that is not a JWT.
+    Equivalence class: IC2 — malformed token.
+    """
+    result = auth.check_bool("this.is.not.a.jwt")
+
+    assert result is False
+
+
+def test_check_bool_empty_string_returns_false(auth):
+    """
+    Cycle 2 — Lower boundary value: empty string.
+    Equivalence class: IC3 — empty token.
+    """
+    result = auth.check_bool("")
+
+    assert result is False
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CYCLE 3 — revoked token (iat < valid_tokens_from) → returns False
+# ══════════════════════════════════════════════════════════════════════════════
+# Red: valid-looking JWT but logically revoked still returned True with naive stub.
+# Green: delegating to check() applies the iat vs valid_tokens_from rule → False.
+# Refactor: kept one-liner; behavior documented via tests (no code change required).
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+@patch("app.classes.shared.authentication.HelperUsers")
+def test_check_bool_revoked_token_returns_false(mock_helper_users, auth):
+    """
+    Cycle 3 — Logical revocation path.
+    Cryptographically valid token, but iat is older than valid_tokens_from.
+    Equivalence class: IC4 — revoked/expired token logic.
+    """
+    past_time = int((datetime.now(timezone.utc) - timedelta(days=2)).timestamp())
+    token = make_token({"user_id": "99", "iat": past_time})
+
+    yesterday = datetime.now(timezone.utc) - timedelta(days=1)
+    mock_helper_users.get_user.return_value = {
+        "id": "99",
+        "valid_tokens_from": yesterday,
+    }
+
+    result = auth.check_bool(token)
+
+    assert result is False
+
+
+# ══════════════════════════════════════════════════════════════════════════════
+# CYCLE 4 — token_id present but API key missing → returns False
+# ══════════════════════════════════════════════════════════════════════════════
+# Red: token with unknown token_id would have returned True if only JWT decode
+#      were checked; specification required False when API key is absent.
+# Green: check() returns None when get_user_api_key returns None → check_bool False.
+# Refactor: no refactoring needed.
+# ══════════════════════════════════════════════════════════════════════════════
+
+
+@patch("app.classes.shared.authentication.HelperUsers")
+def test_check_bool_missing_api_key_returns_false(mock_helper_users, auth):
+    """
+    Cycle 4 — API key resolution failure.
+    Payload contains token_id, but HelperUsers.get_user_api_key returns None.
+    Equivalence class: IC5 — token referencing a deleted/unknown API key.
+    """
+    current_time = int(time.time())
+    token = make_token({"user_id": "42", "iat": current_time, "token_id": 999})
+
+    mock_helper_users.get_user_api_key.return_value = None
+
+    result = auth.check_bool(token)
+
+    assert result is False
+
+
+def test_check_bool_never_raises_on_invalid_token(auth):
+    """
+    Cycle 4 (second case) — Ensures check_bool NEVER propagates exceptions.
+    Callers (e.g. websocket_handler) expect a boolean, not PyJWTError.
+    """
+    token = make_token({"user_id": "1"}, secret="other_secret")
+
+    result = auth.check_bool(token)
+
+    assert result is False
