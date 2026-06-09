@@ -292,6 +292,38 @@ class HelpersManagement:
             CraftySettings.update(update).where(CraftySettings.id == 1).execute()
 
     @staticmethod
+    def get_brand_settings():
+        """Return the configured logo filenames.
+
+        Returns a dict with keys 'full' and 'square'; an empty string means
+        no custom logo is set (the stock Crafty logo is used).
+        """
+        settings = (
+            CraftySettings.select(
+                CraftySettings.logo_full,
+                CraftySettings.logo_square,
+            )
+            .where(CraftySettings.id == 1)
+            .first()
+        )
+        return {"full": settings.logo_full, "square": settings.logo_square}
+
+    @staticmethod
+    def set_brand_settings(data):
+        """Persist logo filename settings.
+
+        Only keys present in `data` are updated, so callers may patch a single
+        logo at a time. Accepts 'logo_full' and/or 'logo_square'.
+        """
+        fields = {
+            "logo_full": CraftySettings.logo_full,
+            "logo_square": CraftySettings.logo_square,
+        }
+        update = {col: data[key] for key, col in fields.items() if key in data}
+        if update:
+            CraftySettings.update(update).where(CraftySettings.id == 1).execute()
+
+    @staticmethod
     def get_master_server_dir():
         settings = CraftySettings.select(CraftySettings.master_server_dir).where(
             CraftySettings.id == 1
