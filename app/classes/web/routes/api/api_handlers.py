@@ -113,6 +113,8 @@ from app.classes.web.routes.api.crafty.imports.upload import APIServerImportUplo
 from app.classes.web.routes.api.crafty.config.upload import (
     APICraftyCustomizeUpload,
     APICraftyEmbedUpload,
+    APICraftyLogoFullUpload,
+    APICraftyLogoSquareUpload,
 )
 from app.classes.web.routes.api.crafty.exe_cache import (
     ApiCraftyJarCacheIndexHandler,
@@ -397,6 +399,16 @@ def api_handlers(handler_args):
         (
             r"/api/v2/crafty/admin/upload/embed/?",
             APICraftyEmbedUpload,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/admin/upload/logo_full/?",
+            APICraftyLogoFullUpload,
+            handler_args,
+        ),
+        (
+            r"/api/v2/crafty/admin/upload/logo_square/?",
+            APICraftyLogoSquareUpload,
             handler_args,
         ),
         (

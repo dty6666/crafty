@@ -16,9 +16,16 @@ IMAGE_MIME_TYPES = [
 
 CUSTOM_GRAPHICS = "app/frontend/static/assets/images/auth/custom"
 EMBED_GRAPHICS = "app/frontend/static/assets/images/embed"
+LOGO_FULL_GRAPHICS = "app/frontend/static/assets/images/logos/full"
+LOGO_SQUARE_GRAPHICS = "app/frontend/static/assets/images/logos/square"
 
 
 class APICraftyCustomizeUpload(ApiFilesUploadHandler):
+    # Destination for this handler's uploads, relative to the project root.
+    # Subclasses point the same superuser-only image upload flow at their own
+    # directory by overriding this.
+    upload_subdir = CUSTOM_GRAPHICS
+
     async def post(self):
         auth_data = self.authenticate_user()
         if not auth_data:
@@ -70,9 +77,9 @@ class APICraftyCustomizeUpload(ApiFilesUploadHandler):
         raise PermissionError()
 
     def _check_traversal(self):
-        self.upload_dir = Path(self.controller.project_root, CUSTOM_GRAPHICS)
+        self.upload_dir = Path(self.controller.project_root, self.upload_subdir)
         self.helper.validate_traversal(
-            Path(self.controller.project_root, CUSTOM_GRAPHICS).resolve(),
+            Path(self.controller.project_root, self.upload_subdir).resolve(),
             Path(self.upload_dir, self.filename).resolve(),
         )
 
@@ -84,10 +91,16 @@ class APICraftyEmbedUpload(APICraftyCustomizeUpload):
     of the login customization upload, but writes to its own directory.
     """
 
-    def _check_traversal(self):
-        """Pins the upload to the embed image directory."""
-        self.upload_dir = Path(self.controller.project_root, EMBED_GRAPHICS)
-        self.helper.validate_traversal(
-            Path(self.controller.project_root, EMBED_GRAPHICS).resolve(),
-            Path(self.upload_dir, self.filename).resolve(),
-        )
+    upload_subdir = EMBED_GRAPHICS
+
+
+class APICraftyLogoFullUpload(APICraftyCustomizeUpload):
+    """Uploads images used as the site's full (wide) brand logo."""
+
+    upload_subdir = LOGO_FULL_GRAPHICS
+
+
+class APICraftyLogoSquareUpload(APICraftyCustomizeUpload):
+    """Uploads images used as the site's square brand logo."""
+
+    upload_subdir = LOGO_SQUARE_GRAPHICS
