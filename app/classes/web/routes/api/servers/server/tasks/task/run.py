@@ -7,7 +7,23 @@ logger = logging.getLogger(__name__)
 
 
 class ApiServersServerTasksTaskRunHandler(BaseApiHandler):
+    """API handler for manually triggering a scheduled task to run immediately."""
+
     def post(self, server_id: str, task_id: str):
+        """Queue a scheduled task's action for immediate execution.
+
+        Authenticates the requesting user, verifies they have access to the
+        server and hold the SCHEDULE permission, then hands the task off to the
+        tasks manager to be queued. The manual run is recorded in the audit log.
+
+        Args:
+            server_id: ID of the server the task belongs to.
+            task_id: ID of the scheduled task to run.
+
+        Returns:
+            A JSON response with status "ok" on success, or a 400 error
+            response if the user is unauthorized or the task fails to queue.
+        """
         auth_data = self.authenticate_user()
         if not auth_data:
             return

@@ -621,7 +621,20 @@ class TasksManager:
         return None
 
     def run_task_now(self, schedule_id, user_id, server_id):
-        """Immediately queue a scheduled task's action for execution."""
+        """Immediately queue a scheduled task's action for execution.
+
+        Looks up the task, confirms it belongs to the given server, and places
+        its command on the management command queue so it runs through the same
+        path as a normally scheduled job.
+
+        Args:
+            schedule_id: ID of the scheduled task to run.
+            user_id: ID of the user requesting the run (recorded with the command).
+            server_id: ID of the server the task is expected to belong to.
+
+        Raises:
+            ValueError: If the task does not belong to the given server.
+        """
         task = self.controller.management.get_scheduled_task(schedule_id)
         task_server_id = task["server_id"]
         if isinstance(task_server_id, dict):
