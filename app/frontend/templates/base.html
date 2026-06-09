@@ -87,7 +87,7 @@
         <a class="navbar-brand brand-logo" href="/panel/dashboard">
           <img src="{{ data['brand']['full'] }}" alt="logo" /> </a>
         <a class="navbar-brand brand-logo-mini" href="/panel/dashboard">
-          <img src="/static/assets/images/logo_small.svg" alt="logo" /> </a>
+          <img src="{{ data['brand']['square'] }}" alt="logo" /> </a>
       </div>
       <div class="navbar-menu-wrapper d-flex align-items-center">
         <button class="navbar-toggler navbar-toggler align-self-center" type="button" data-toggle="minimize">
@@ -526,7 +526,7 @@
       toastHeaderDiv.setAttribute("class", "toast-header");
 
       var toastHeaderImg = document.createElement('img');
-      toastHeaderImg.setAttribute("src", "/static/assets/images/logo_small.svg");
+      toastHeaderImg.setAttribute("src", "{{ data['brand']['square'] }}");
       toastHeaderImg.setAttribute("class", "mr-auto");
       toastHeaderImg.setAttribute("alt", "logo");
       toastHeaderDiv.appendChild(toastHeaderImg);
