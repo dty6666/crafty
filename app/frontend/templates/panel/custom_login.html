@@ -53,7 +53,7 @@
               <div class="card">
                 <div class="card-body">
                   <div class="row">
-                    <div class="col-12">
+                    <div class="col-12 customize-col">
                       <h4>{{ translate('customLogin', 'loginImage', data['lang']) }}</h4>
                       <hr>
                       <form class="form" name="zip" method="post" class="server-wizard" onSubmit="wait_msg(true)">
@@ -74,11 +74,7 @@
                       </form>
                       <hr>
                       <hr />
-                    </div>
-                    <div class="col-12">
-                      <div>
-                        <h6>{{ translate('customLogin', 'preview', data['lang']) }}:</h6>
-                        <form id="photo_form">
+                      <form id="photo_form">
                           <div class="form-group row">
                             <label for="photo" class="col-sm-6 col-form-label">Selected Background Image</label>
                             <div class="col-sm-6">
@@ -97,17 +93,73 @@
                           <div class="form-group row">
                             <label class="col-sm-3" for="formControlRange">{{ translate('customLogin', 'loginOpacity',
                               data['lang']) }}</label>
-                            <label class="col-sm-1" id="opacityValue">{{ data['login_opacity'] }}%</label>
-                            <div class="range col-sm-8">
+                            <label class="col-sm-2 text-nowrap" id="opacityValue">{{ data['login_opacity'] }}%</label>
+                            <div class="range col-sm-7">
                               <input type="range" class="form-control-range" id="modal_opacity" name="modal_opacity" onchange="previewOpacity()" min="0" max="100" value="{{ data['login_opacity'] }}">
                             </div>
                           </div>
+                          <div class="form-group">
+                            <button class="btn btn-outline-success select-photo" type="button">{{
+                              translate('customLogin',
+                              'apply', data['lang']) }}</button>
+                            <button class="btn btn-outline-danger delete-photo" type="button">{{
+                              translate('customLogin',
+                              'delete', data['lang']) }}</button>
+                          </div>
+                      </form>
+                      <div class="form-group mt-3">
+                        <label>{{ translate('customLogin', 'logoFull', data['lang']) }}</label>
+                        <div class="d-flex align-items-start">
+                          <img id="logo_full_thumb" src="{{ data['brand']['full'] }}" alt="full logo preview"
+                               style="width: 160px; height: 64px; object-fit: contain; border: 1px solid var(--card-banner-bg, #444); border-radius: 4px; margin-right: 1rem;">
+                          <div class="flex-grow-1">
+                            <input type="file" id="logo_full_file" accept="image/*" class="d-none">
+                            <button type="button" class="btn btn-info mb-2" id="logo-full-upload-new">{{ translate('customLogin', 'logoUploadNew', data['lang']) }}</button>
+                            <div class="form-group">
+                              <label for="logo_full_select">{{ translate('customLogin', 'logoChooseExisting', data['lang']) }}</label>
+                              <select class="form-select form-control form-control-lg select-css" id="logo_full_select">
+                                <option value="">{{ translate('customLogin', 'logoDefault', data['lang']) }}</option>
+                                {% for image in data["logo_full_images"] %}
+                                <option value="{{ image }}" {% if image == data['brand_settings']['full'] %}selected{% end %}>{{ image }}</option>
+                                {% end %}
+                              </select>
+                            </div>
+                            <div id="logo_full_progress"></div>
+                            <button class="btn btn-outline-success save-logo" type="button" data-kind="full">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="form-group mt-3">
+                        <label>{{ translate('customLogin', 'logoSquare', data['lang']) }}</label>
+                        <div class="d-flex align-items-start">
+                          <img id="logo_square_thumb" src="{{ data['brand']['square'] }}" alt="square logo preview"
+                               style="width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--card-banner-bg, #444); border-radius: 4px; margin-right: 1rem;">
+                          <div class="flex-grow-1">
+                            <input type="file" id="logo_square_file" accept="image/*" class="d-none">
+                            <button type="button" class="btn btn-info mb-2" id="logo-square-upload-new">{{ translate('customLogin', 'logoUploadNew', data['lang']) }}</button>
+                            <div class="form-group">
+                              <label for="logo_square_select">{{ translate('customLogin', 'logoChooseExisting', data['lang']) }}</label>
+                              <select class="form-select form-control form-control-lg select-css" id="logo_square_select">
+                                <option value="">{{ translate('customLogin', 'logoDefault', data['lang']) }}</option>
+                                {% for image in data["logo_square_images"] %}
+                                <option value="{{ image }}" {% if image == data['brand_settings']['square'] %}selected{% end %}>{{ image }}</option>
+                                {% end %}
+                              </select>
+                            </div>
+                            <div id="logo_square_progress"></div>
+                            <button class="btn btn-outline-success save-logo" type="button" data-kind="square">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-12 customize-col">
+                      <h6>{{ translate('customLogin', 'preview', data['lang']) }}:</h6>
                           <div id="login_preview" class="position-relative">
                             <img id="bg-preview" src="../../static/assets/images/auth/{{ data['background'] }}" class="img-fluid" alt="Responsive image">
                             <div id="login-form-preview">
                               <div id="login-form-background" class="auto-form-wrapper login-modal">
                                 <div class="text-center auto-form-logo">
-                                  <img src="{{ data['brand']['full'] }}">
+                                  <img id="login_preview_logo" src="{{ data['brand']['full'] }}">
                                 </div>
                                 <style>
                                   #login-form-preview {
@@ -198,16 +250,6 @@
                               </div>
                             </div>
                           </div>
-                          <div class="form-group">
-                            <button class="btn btn-outline-success select-photo" type="button">{{
-                              translate('customLogin',
-                              'apply', data['lang']) }}</button>
-                            <button class="btn btn-outline-danger delete-photo" type="button">{{
-                              translate('customLogin',
-                              'delete', data['lang']) }}</button>
-                          </div>
-                        </form>
-                      </div>
                     </div>
                   </div>
                 </div>
@@ -470,6 +512,80 @@
         pendingEmbedFile = null;
       }
       // Replace the spinner with a checkmark, then fade it out and restore the button
+      button.html('<i class="ph ph-check"></i> ' + originalLabel);
+      setTimeout(function () {
+        button.find('i').fadeOut(600, function () {
+          button.prop('disabled', false).html(originalLabel);
+        });
+      }, 2000);
+    } else {
+      button.prop('disabled', false).html(originalLabel);
+      bootbox.alert({ title: responseData.error, message: responseData.error_data });
+    }
+  });
+
+  // Holds newly-picked logo files until Save uploads them (null = use dropdown selection)
+  const pendingLogoFiles = { full: null, square: null };
+
+  ['full', 'square'].forEach(function (kind) {
+    $(`#logo-${kind}-upload-new`).click(function () {
+      $(`#logo_${kind}_file`).click();
+    });
+    $(`#logo_${kind}_file`).change(function () {
+      const file = this.files[0];
+      if (!file) { return; }
+      pendingLogoFiles[kind] = file;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        $(`#logo_${kind}_thumb`).attr('src', e.target.result);
+        if (kind === 'full') { $('#login_preview_logo').attr('src', e.target.result); }
+      };
+      reader.readAsDataURL(file);
+    });
+    $(`#logo_${kind}_select`).change(function () {
+      pendingLogoFiles[kind] = null;
+      const selected = $(this).val();
+      const stock = kind === 'full'
+        ? '/static/assets/images/logo_long.svg'
+        : '/static/assets/images/logo_small.svg';
+      const src = selected ? `/static/assets/images/logos/${kind}/${selected}` : stock;
+      $(`#logo_${kind}_thumb`).attr('src', src);
+      if (kind === 'full') { $('#login_preview_logo').attr('src', src); }
+    });
+  });
+
+  $('.save-logo').click(async function () {
+    const button = $(this);
+    const kind = button.data('kind');
+    const uploadType = `logo_${kind}`;
+    const originalLabel = button.html();
+    button.prop('disabled', true).html('<i class="ph ph-spinner-gap ph-spin"></i> ' + originalLabel);
+
+    let imageName = $(`#logo_${kind}_select`).val();
+    if (pendingLogoFiles[kind]) {
+      const ok = await uploadFile(uploadType, pendingLogoFiles[kind], null, 0, null, null, `logo_${kind}_progress`);
+      if (!ok) { button.prop('disabled', false).html(originalLabel); return; }
+      imageName = pendingLogoFiles[kind].name;
+    }
+
+    const payload = {};
+    payload[uploadType] = imageName;
+    const token = getCookie("_xsrf");
+    const res = await fetch(`/api/v2/crafty/config/logos`, {
+      method: 'PATCH',
+      headers: { 'X-XSRFToken': token },
+      body: JSON.stringify(payload),
+    });
+    const responseData = await res.json();
+    if (responseData.status === "ok") {
+      if (pendingLogoFiles[kind]) {
+        const select = $(`#logo_${kind}_select`);
+        if (!select.find(`option[value="${imageName}"]`).length) {
+          select.append(new Option(imageName, imageName));
+        }
+        select.val(imageName);
+        pendingLogoFiles[kind] = null;
+      }
       button.html('<i class="ph ph-check"></i> ' + originalLabel);
       setTimeout(function () {
         button.find('i').fadeOut(600, function () {
