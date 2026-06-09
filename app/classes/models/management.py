@@ -31,6 +31,8 @@ class CraftySettings(BaseModel):
     cookie_secret = CharField(default="")
     login_photo = CharField(default="login_1.jpg")
     login_opacity = IntegerField(default=100)
+    logo_full = CharField(default="")
+    logo_square = CharField(default="")
     og_enabled = BooleanField(default=True)
     og_title = CharField(default="")
     og_description = CharField(default="")
