@@ -238,6 +238,15 @@ embed_json_schema = {
     "additionalProperties": False,
     "minProperties": 1,
 }
+logos_json_schema = {
+    "type": "object",
+    "properties": {
+        "logo_full": {"type": "string", "error": "typeString"},
+        "logo_square": {"type": "string", "error": "typeString"},
+    },
+    "additionalProperties": False,
+    "minProperties": 1,
+}
 DEFAULT_PHOTO = "login_1.jpg"
 
 
@@ -596,6 +605,79 @@ class ApiCraftyEmbedIndexHandler(BaseApiHandler):
         self.controller.management.add_to_audit_log(
             auth_data[4]["user_id"],
             "updated discord embed settings",
+            server_id=None,
+            source_ip=self.get_remote_ip(),
+        )
+        return self.finish_json(200, {"status": "ok", "data": data})
+
+
+class ApiCraftyLogosIndexHandler(BaseApiHandler):
+    """PATCH endpoint for selecting custom site logos (superuser only)."""
+
+    def patch(self):
+        auth_data = self.authenticate_user()
+        if not auth_data:
+            return
+
+        if not auth_data[4]["superuser"]:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "NOT_AUTHORIZED",
+                    "error_data": self.helper.translation.translate(
+                        "validators", "insufficientPerms", auth_data[4]["lang"]
+                    ),
+                },
+            )
+
+        try:
+            data = orjson.loads(self.request.body)
+        except orjson.JSONDecodeError as e:
+            return self.finish_json(
+                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
+            )
+
+        try:
+            validate(data, logos_json_schema)
+        except ValidationError as e:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "INVALID_JSON_SCHEMA",
+                    "error_data": str(e),
+                },
+            )
+
+        # Reject path traversal for any non-empty filename.
+        folders = {
+            "logo_full": "app/frontend/static/assets/images/logos/full",
+            "logo_square": "app/frontend/static/assets/images/logos/square",
+        }
+        for key, folder in folders.items():
+            filename = data.get(key)
+            if not filename:
+                continue
+            if not self.helper.validate_traversal(
+                os.path.join(self.controller.project_root, folder),
+                os.path.join(self.controller.project_root, folder, filename),
+            ):
+                return self.finish_json(
+                    400,
+                    {
+                        "status": "error",
+                        "error": "TRAVERSAL DETECTED",
+                        "error_data": "TRIED TO REACH FILES THAT ARE"
+                        " NOT SUPPOSED TO BE ACCESSIBLE",
+                    },
+                )
+
+        self.controller.management.set_brand_settings(data)
+        self.controller.refresh_brand_cache()
+        self.controller.management.add_to_audit_log(
+            auth_data[4]["user_id"],
+            "updated site logos",
             server_id=None,
             source_ip=self.get_remote_ip(),
         )
