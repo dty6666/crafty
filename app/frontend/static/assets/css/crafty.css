@@ -562,3 +562,42 @@ div.form-group.reset-secret {
 }
 
 /**************************************************************/
+/* Custom site logos: scale any uploaded image to fit its     */
+/* container while preserving aspect ratio. Stock SVG logos    */
+/* fit intrinsically; uploaded raster logos need these caps so */
+/* a square/large image doesn't render at full natural size.   */
+/**************************************************************/
+
+/* Wide "full" logo in the sidebar/navbar brand area.
+   A fixed box + object-fit: contain sizes dimensionless stock SVGs
+   (viewBox only, no width/height) AND letterboxes raster uploads of
+   any aspect ratio without distortion or oversize. */
+.navbar.default-layout .navbar-brand-wrapper .brand-logo img {
+    width: 170px;
+    height: 50px;
+    object-fit: contain;
+}
+
+/* "Full" logo on the login screen / login preview. Responsive width,
+   fixed-height box + object-fit: contain so dimensionless stock SVGs
+   render and raster uploads of any aspect ratio fit without distortion. */
+.auto-form-logo img {
+    width: 100%;
+    height: 130px;
+    object-fit: contain;
+}
+
+/* Customize-tab two-column split. Stacks (full width) by default so the
+   login preview sits below the fields; goes side-by-side only past 1590px,
+   where the content area (minus the ~270px sidebar) is wide enough for two
+   comfortable columns. Custom breakpoint — not a Bootstrap stop. */
+@media (min-width: 1590px) {
+    .customize-col {
+        -webkit-box-flex: 0;
+        -ms-flex: 0 0 50%;
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+}
+
+/**************************************************************/
