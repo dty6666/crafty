@@ -337,6 +337,7 @@ class PanelHandler(BaseHandler):
             or exec_user["superuser"],
             "docker": self.helper.is_env_docker(),
             "background": self.controller.cached_login,
+            "brand": self.controller.cached_brand,
             "login_opacity": self.controller.management.get_login_opacity(),
             "serverTZ": tz,
             "monitored": self.helper.get_setting("monitored_mounts"),
