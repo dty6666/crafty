@@ -423,33 +423,65 @@
     }
   }
 
-  // ----- Login background -----
-  // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
-  let pendingBackgroundFile = null;
-
   // Show/hide a section's "not applied yet" hint by its hint element id
   function setDirty(hintId, dirty) {
     $('#' + hintId).toggleClass('d-none', !dirty);
   }
+
+  // Preview a picked/dropped image into the given <img> targets, stash it via
+  // onStash, and flag the section unsaved. Shared by file inputs and drop zones.
+  function previewPickedFile(file, imgSelectors, hintId, onStash) {
+    if (!file) { return; }
+    onStash(file);
+    setDirty(hintId, true);
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      imgSelectors.forEach(function (sel) { $(sel).attr('src', e.target.result); });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Make an element accept an image file dropped onto it, routing it to onFile.
+  function enableDropZone(zoneSelector, onFile) {
+    const zone = $(zoneSelector);
+    zone.on('dragenter dragover', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.addClass('drag-over');
+    });
+    zone.on('dragleave dragend', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.removeClass('drag-over');
+    });
+    zone.on('drop', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      zone.removeClass('drag-over');
+      const file = e.originalEvent.dataTransfer.files[0];
+      if (file) { onFile(file); }
+    });
+  }
+
+  // Don't let a file dropped outside a drop zone navigate the page away.
+  $(document).on('dragover drop', function (e) { e.preventDefault(); });
+
+  // ----- Login background -----
+  // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
+  let pendingBackgroundFile = null;
 
   // "Upload new" opens the hidden file dialog
   $('#background-upload-new').click(function () {
     $('#background_file').click();
   });
 
-  // Picking a file previews it in the login preview and stashes it for upload on Save
-  $('#background_file').change(function () {
-    const file = this.files[0];
-    if (!file) { return; }
-    pendingBackgroundFile = file;
-    setDirty('background_unsaved', true);
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      $('#bg-preview').attr('src', e.target.result);
-      $('#bg_thumb').attr('src', e.target.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  // Picking or dropping a file previews it in the login preview and stashes it for Save
+  function stashBackgroundFile(file) {
+    previewPickedFile(file, ['#bg-preview', '#bg_thumb'], 'background_unsaved',
+      function (f) { pendingBackgroundFile = f; });
+  }
+  $('#background_file').change(function () { stashBackgroundFile(this.files[0]); });
+  enableDropZone('#bg_thumb', stashBackgroundFile);
 
   // Choosing an existing background clears any pending upload and previews the choice
   $('#photo').change(function () {
@@ -526,19 +558,13 @@
     $('#embed_file').click();
   });
 
-  // Picking a file previews it locally and stashes it for upload on Save
-  $('#embed_file').change(function () {
-    const file = this.files[0];
-    if (!file) {
-      return;
-    }
-    pendingEmbedFile = file;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      $('#embed_thumb').attr('src', e.target.result);
-    };
-    reader.readAsDataURL(file);
-  });
+  // Picking or dropping a file previews it locally and stashes it for upload on Save
+  function stashEmbedFile(file) {
+    previewPickedFile(file, ['#embed_thumb'], 'embed_unsaved',
+      function (f) { pendingEmbedFile = f; });
+  }
+  $('#embed_file').change(function () { stashEmbedFile(this.files[0]); });
+  enableDropZone('#embed_thumb', stashEmbedFile);
 
   // Choosing an existing image clears any pending upload and previews the choice
   $('#og_image').change(function () {
@@ -617,18 +643,14 @@
     $(`#logo-${kind}-upload-new`).click(function () {
       $(`#logo_${kind}_file`).click();
     });
-    $(`#logo_${kind}_file`).change(function () {
-      const file = this.files[0];
-      if (!file) { return; }
-      pendingLogoFiles[kind] = file;
-      setDirty(`logo_${kind}_unsaved`, true);
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        $(`#logo_${kind}_thumb`).attr('src', e.target.result);
-        if (kind === 'full') { $('#login_preview_logo').attr('src', e.target.result); }
-      };
-      reader.readAsDataURL(file);
-    });
+    function stashLogoFile(file) {
+      const targets = [`#logo_${kind}_thumb`];
+      if (kind === 'full') { targets.push('#login_preview_logo'); }
+      previewPickedFile(file, targets, `logo_${kind}_unsaved`,
+        function (f) { pendingLogoFiles[kind] = f; });
+    }
+    $(`#logo_${kind}_file`).change(function () { stashLogoFile(this.files[0]); });
+    enableDropZone(`#logo_${kind}_thumb`, stashLogoFile);
     $(`#logo_${kind}_select`).change(function () {
       pendingLogoFiles[kind] = null;
       setDirty(`logo_${kind}_unsaved`, true);

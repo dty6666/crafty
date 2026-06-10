@@ -613,6 +613,20 @@ div.form-group.reset-secret {
     object-fit: cover;
 }
 
+/* Image thumbnails double as drag-and-drop targets. The copy cursor hints
+   that a file can be dropped; .drag-over highlights the active target. */
+#bg_thumb,
+#embed_thumb,
+.brand-thumb img {
+    cursor: copy;
+}
+
+.drag-over {
+    outline: 2px dashed var(--info, #17a2b8);
+    outline-offset: 2px;
+    opacity: 0.85;
+}
+
 #logo_full_thumb {
     width: 160px;
     height: 64px;
