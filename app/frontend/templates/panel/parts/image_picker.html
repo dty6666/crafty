@@ -35,7 +35,7 @@
      data-stock-src="{{ picker['stock_src'] }}"
      data-default-value="{{ picker['default_value'] }}"
      data-preview-extra="{{ picker.get('preview_extra', '') }}">
-  <label>{{ picker['label'] }}</label>
+  <label for="{{ picker['id'] }}_select">{{ picker['label'] }}</label>
   <div class="d-flex align-items-start">
     <div class="brand-thumb">
       <img id="{{ picker['id'] }}_thumb" src="{{ picker['thumb_src'] }}" alt="{{ picker['label'] }} preview">

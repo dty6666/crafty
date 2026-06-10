@@ -627,6 +627,13 @@ div.form-group.reset-secret {
     opacity: 0.85;
 }
 
+/* Section divider under a heading. The base stylesheet's hr is black at 10%
+   opacity, which is invisible on the dark panel background; use the theme's
+   outline colour so it shows on every theme. */
+.section-divider {
+    border-top-color: var(--outline);
+}
+
 /* Compact single-line control row for the reusable image picker element:
    [ select ........... ] [ delete ] [ upload ] */
 .image-picker-row {

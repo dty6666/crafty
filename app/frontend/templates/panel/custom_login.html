@@ -8,6 +8,9 @@
 {% block content %}
 
 <div class="content-wrapper">
+  <!-- Screen-reader announcements for async apply/delete/save (visual feedback
+       is the button checkmark; this gives AT users an equivalent cue). -->
+  <div id="a11y_status" class="sr-only" role="status" aria-live="polite"></div>
   <!-- Page Title Header Starts-->
   <div class="row page-title-header">
     <div class="col-12">
@@ -55,7 +58,7 @@
                   <div class="row">
                     <div class="col-12 customize-col">
                       <h4>{{ translate('customLogin', 'loginImage', data['lang']) }}</h4>
-                      <hr>
+                      <hr class="section-divider">
                       {% set picker = {
                         'id': 'background',
                         'label': translate('customLogin', 'loginBackground', data['lang']),
@@ -117,7 +120,7 @@
                           'delete_endpoint': '/api/v2/crafty/config/logos',
                           'payload_key': 'logo_square',
                           'image_base': '/static/assets/images/logos/square',
-                          'stock_src': '/static/assets/images/logo_small.svg',
+                          'stock_src': '/static/assets/images/crafty-logo-square.svg',
                         } %}
                         {% include "parts/image_picker.html" %}
                       </div>
@@ -125,11 +128,11 @@
                     <div class="col-12 customize-col">
                       <h6>{{ translate('customLogin', 'preview', data['lang']) }}:</h6>
                           <div id="login_preview" class="position-relative">
-                            <img id="bg-preview" src="../../static/assets/images/auth/{{ data['background'] }}" class="img-fluid" alt="Responsive image">
+                            <img id="bg-preview" src="../../static/assets/images/auth/{{ data['background'] }}" class="img-fluid" alt="{{ translate('customLogin', 'loginBackground', data['lang']) }} preview">
                             <div id="login-form-preview">
                               <div id="login-form-background" class="auto-form-wrapper login-modal">
                                 <div class="text-center auto-form-logo">
-                                  <img id="login_preview_logo" src="{{ data['brand']['full'] }}">
+                                  <img id="login_preview_logo" src="{{ data['brand']['full'] }}" alt="{{ translate('customLogin', 'logoFull', data['lang']) }} preview">
                                 </div>
                                 <style>
                                   #login-form-preview {
@@ -236,7 +239,7 @@
               <div class="card">
                 <div class="card-body">
                   <h4>{{ translate('customLogin', 'embedTitle', data['lang']) }}</h4>
-                  <hr>
+                  <hr class="section-divider">
                   <p>{{ translate('customLogin', 'embedHelp', data['lang']) }}</p>
                   <form id="embed_form">
                     <div class="form-group row">
@@ -263,6 +266,10 @@
                         <input type="color" class="form-control" id="og_color" name="og_color" value="{{ data['embed_settings']['color'] }}">
                       </div>
                     </div>
+                    <div class="form-group">
+                      <button class="btn btn-outline-success save-embed" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                      <small id="embed_unsaved" class="text-warning d-none ml-2"><i class="ph ph-warning-circle"></i> {{ translate('customLogin', 'unsavedChanges', data['lang']) }}</small>
+                    </div>
                     {% set picker = {
                       'id': 'embed',
                       'label': translate('customLogin', 'embedImageSelect', data['lang']),
@@ -280,10 +287,6 @@
                       'stock_src': '/static/assets/images/Crafty_4-0.png',
                     } %}
                     {% include "parts/image_picker.html" %}
-                    <div class="form-group">
-                      <button class="btn btn-outline-success save-embed" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
-                      <small id="embed_unsaved" class="text-warning d-none ml-2"><i class="ph ph-warning-circle"></i> {{ translate('customLogin', 'unsavedChanges', data['lang']) }}</small>
-                    </div>
                   </form>
                 </div>
               </div>
@@ -357,6 +360,16 @@
 
   // Shown when Delete is clicked while the default (stock) image is selected.
   const NOTHING_TO_DELETE = "{{ translate('customLogin', 'nothingToDelete', data['lang']) }}";
+  const CHANGE_APPLIED = "{{ translate('customLogin', 'changeApplied', data['lang']) }}";
+  const IMAGE_DELETED = "{{ translate('customLogin', 'imageDeleted', data['lang']) }}";
+
+  // Announce a transient status to assistive tech via the polite live region.
+  // Clear first so the same message announced twice in a row still fires.
+  function announce(message) {
+    const region = $('#a11y_status');
+    region.text('');
+    setTimeout(function () { region.text(message); }, 50);
+  }
 
   // Shared button feedback: spinner while busy, checkmark on success, restore on failure.
   function buttonSpinner(button) {
@@ -389,6 +402,7 @@
     if (responseData.status === "ok") {
       onSuccess();
       buttonSuccess(button, label);
+      announce(IMAGE_DELETED);
     } else {
       buttonRestore(button, label);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
@@ -477,6 +491,7 @@
       const responseData = await res.json();
       if (responseData.status === "ok") {
         buttonSuccess(button, label);
+        announce(CHANGE_APPLIED);
       } else {
         buttonRestore(button, label);
         bootbox.alert({ title: responseData.error, message: responseData.error_data });
@@ -577,6 +592,7 @@
     if (responseData.status === "ok") {
       setDirty('embed_unsaved', false);
       buttonSuccess(button, label);
+      announce(CHANGE_APPLIED);
     } else {
       buttonRestore(button, label);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });

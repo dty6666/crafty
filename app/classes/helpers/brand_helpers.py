@@ -4,7 +4,7 @@ Kept free of Tornado/DB imports so it can be unit-tested in isolation.
 """
 
 STOCK_FULL = "/static/assets/images/logo_long.svg"
-STOCK_SQUARE = "/static/assets/images/logo_small.svg"
+STOCK_SQUARE = "/static/assets/images/crafty-logo-square.svg"
 LOGO_FULL_DIR = "/static/assets/images/logos/full"
 LOGO_SQUARE_DIR = "/static/assets/images/logos/square"
 
