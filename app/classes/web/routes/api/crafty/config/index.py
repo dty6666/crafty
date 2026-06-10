@@ -238,6 +238,14 @@ embed_json_schema = {
     "additionalProperties": False,
     "minProperties": 1,
 }
+embed_delete_schema = {
+    "type": "object",
+    "properties": {
+        "og_image": {"type": "string", "error": "typeString"},
+    },
+    "required": ["og_image"],
+    "additionalProperties": False,
+}
 logos_json_schema = {
     "type": "object",
     "properties": {
@@ -610,6 +618,82 @@ class ApiCraftyEmbedIndexHandler(BaseApiHandler):
         )
         return self.finish_json(200, {"status": "ok", "data": data})
 
+    def delete(self):
+        """Delete an uploaded embed image, clearing it if currently selected."""
+        auth_data = self.authenticate_user()
+        if not auth_data:
+            return
+
+        if not auth_data[4]["superuser"]:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "NOT_AUTHORIZED",
+                    "error_data": self.helper.translation.translate(
+                        "validators", "insufficientPerms", auth_data[4]["lang"]
+                    ),
+                },
+            )
+
+        try:
+            data = orjson.loads(self.request.body)
+        except orjson.JSONDecodeError as e:
+            return self.finish_json(
+                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
+            )
+
+        try:
+            validate(data, embed_delete_schema)
+        except ValidationError as e:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "INVALID_JSON_SCHEMA",
+                    "error_data": str(e),
+                },
+            )
+
+        filename = data["og_image"]
+        if not filename:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "INVALID FILE",
+                    "error_data": "NO FILE SPECIFIED",
+                },
+            )
+
+        folder = "app/frontend/static/assets/images/embed"
+        if not self.helper.validate_traversal(
+            os.path.join(self.controller.project_root, folder),
+            os.path.join(self.controller.project_root, folder, filename),
+        ):
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "TRAVERSAL DETECTED",
+                    "error_data": "TRIED TO REACH FILES THAT ARE"
+                    " NOT SUPPOSED TO BE ACCESSIBLE",
+                },
+            )
+
+        FileHelpers.del_file(
+            os.path.join(self.controller.project_root, folder, filename)
+        )
+        if self.controller.management.get_embed_settings()["image"] == filename:
+            self.controller.management.set_embed_settings({"og_image": ""})
+        self.controller.management.add_to_audit_log(
+            auth_data[4]["user_id"],
+            f"deleted embed image: {filename}",
+            server_id=None,
+            source_ip=self.get_remote_ip(),
+        )
+        return self.finish_json(200, {"status": "ok"})
+
 
 class ApiCraftyLogosIndexHandler(BaseApiHandler):
     """PATCH endpoint for selecting custom site logos (superuser only)."""
@@ -682,3 +766,79 @@ class ApiCraftyLogosIndexHandler(BaseApiHandler):
             source_ip=self.get_remote_ip(),
         )
         return self.finish_json(200, {"status": "ok", "data": data})
+
+    def delete(self):
+        """Delete an uploaded logo file, clearing it if currently selected."""
+        auth_data = self.authenticate_user()
+        if not auth_data:
+            return
+
+        if not auth_data[4]["superuser"]:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "NOT_AUTHORIZED",
+                    "error_data": self.helper.translation.translate(
+                        "validators", "insufficientPerms", auth_data[4]["lang"]
+                    ),
+                },
+            )
+
+        try:
+            data = orjson.loads(self.request.body)
+        except orjson.JSONDecodeError as e:
+            return self.finish_json(
+                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
+            )
+
+        try:
+            validate(data, logos_json_schema)
+        except ValidationError as e:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "INVALID_JSON_SCHEMA",
+                    "error_data": str(e),
+                },
+            )
+
+        folders = {
+            "logo_full": "app/frontend/static/assets/images/logos/full",
+            "logo_square": "app/frontend/static/assets/images/logos/square",
+        }
+        current = self.controller.management.get_brand_settings()
+        # Map the request key (logo_full/logo_square) to its brand column (full/square)
+        kinds = {"logo_full": "full", "logo_square": "square"}
+        for key, folder in folders.items():
+            filename = data.get(key)
+            if not filename:
+                continue
+            if not self.helper.validate_traversal(
+                os.path.join(self.controller.project_root, folder),
+                os.path.join(self.controller.project_root, folder, filename),
+            ):
+                return self.finish_json(
+                    400,
+                    {
+                        "status": "error",
+                        "error": "TRAVERSAL DETECTED",
+                        "error_data": "TRIED TO REACH FILES THAT ARE"
+                        " NOT SUPPOSED TO BE ACCESSIBLE",
+                    },
+                )
+            FileHelpers.del_file(
+                os.path.join(self.controller.project_root, folder, filename)
+            )
+            if current[kinds[key]] == filename:
+                self.controller.management.set_brand_settings({key: ""})
+
+        self.controller.refresh_brand_cache()
+        self.controller.management.add_to_audit_log(
+            auth_data[4]["user_id"],
+            "deleted site logo",
+            server_id=None,
+            source_ip=self.get_remote_ip(),
+        )
+        return self.finish_json(200, {"status": "ok"})
