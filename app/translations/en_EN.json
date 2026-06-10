@@ -128,7 +128,8 @@
         "recommendedSize": "Recommended size:",
         "select": "Select",
         "selectImage": "Select an image",
-        "unsavedChanges": "Not applied yet. Click Apply to save."
+        "unsavedChanges": "Not applied yet. Click Apply to save.",
+        "uploadImage": "Upload new"
     },
     "dashboard": {
         "actions": "Actions",
