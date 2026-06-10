@@ -404,19 +404,6 @@
     $('#' + hintId).toggleClass('d-none', !dirty);
   }
 
-  // Preview a picked/dropped image into the given <img> targets, stash it via
-  // onStash, and flag the section unsaved. Shared by file inputs and drop zones.
-  function previewPickedFile(file, imgSelectors, hintId, onStash) {
-    if (!file) { return; }
-    onStash(file);
-    setDirty(hintId, true);
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      imgSelectors.forEach(function (sel) { $(sel).attr('src', e.target.result); });
-    };
-    reader.readAsDataURL(file);
-  }
-
   // Make an element accept an image file dropped onto it, routing it to onFile.
   function enableDropZone(zoneSelector, onFile) {
     const zone = $(zoneSelector);
@@ -442,61 +429,121 @@
   // Don't let a file dropped outside a drop zone navigate the page away.
   $(document).on('dragover drop', function (e) { e.preventDefault(); });
 
-  // ----- Login background -----
-  // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
-  let pendingBackgroundFile = null;
+  // ----- Generic image pickers (instant apply) -----
+  // Per-type extras merged into the apply payload. Background must resend the
+  // current opacity because /config/customize takes photo + opacity together.
+  const EXTRA_PAYLOAD = {
+    background: function () { return { opacity: $('#modal_opacity').val() }; },
+  };
 
-  // "Upload new" opens the hidden file dialog
-  $('#background-upload-new').click(function () {
-    $('#background_file').click();
+  $('.image-picker').each(function () {
+    const root = $(this);
+    const id = root.data('id');
+    const uploadType = root.data('upload-type');
+    const endpoint = root.data('endpoint');
+    const deleteEndpoint = root.data('delete-endpoint');
+    const payloadKey = root.data('payload-key');
+    const imageBase = root.data('image-base');
+    const stockSrc = root.data('stock-src');
+    const defaultValue = String(root.data('default-value'));
+    const previewExtra = (root.data('preview-extra') || '').toString();
+
+    const $select = $('#' + id + '_select');
+    const $file = $('#' + id + '_file');
+    const $upload = root.find('.upload-image-picker');
+
+    // <img> targets this picker updates: thumbnail + any extra preview.
+    const targets = previewExtra
+      ? ['#' + id + '_thumb', previewExtra]
+      : ['#' + id + '_thumb'];
+    function setPreview(src) {
+      targets.forEach(function (sel) { $(sel).attr('src', src); });
+    }
+    // Preview src for a dropdown value (stock when it's the default).
+    function srcFor(value) {
+      return value && value !== defaultValue ? imageBase + '/' + value : stockSrc;
+    }
+    function extraPayload() {
+      return EXTRA_PAYLOAD[uploadType] ? EXTRA_PAYLOAD[uploadType]() : {};
+    }
+
+    // PATCH the chosen filename (plus any per-type extras) to persist it.
+    async function applyImage(button, name) {
+      const label = buttonSpinner(button);
+      const payload = Object.assign({}, extraPayload());
+      payload[payloadKey] = name;
+      const token = getCookie("_xsrf");
+      const res = await fetch(endpoint, {
+        method: 'PATCH',
+        headers: { 'X-XSRFToken': token },
+        body: JSON.stringify(payload),
+      });
+      const responseData = await res.json();
+      if (responseData.status === "ok") {
+        buttonSuccess(button, label);
+      } else {
+        buttonRestore(button, label);
+        bootbox.alert({ title: responseData.error, message: responseData.error_data });
+      }
+    }
+
+    // Upload button opens the hidden file dialog.
+    $upload.click(function () { $file.click(); });
+
+    // Pick or drop a file: preview, upload, then apply instantly.
+    async function handleFile(file) {
+      if (!file) { return; }
+      const reader = new FileReader();
+      reader.onload = function (e) { setPreview(e.target.result); };
+      reader.readAsDataURL(file);
+      const ok = await uploadFile(uploadType, file, null, 0, null, null, id + '_progress');
+      if (!ok) { return; }  // uploadFile alerts on failure
+      if (!$select.find('option[value="' + file.name + '"]').length) {
+        $select.append(new Option(file.name, file.name));
+      }
+      $select.val(file.name);
+      await applyImage($upload, file.name);
+    }
+    $file.change(function () { handleFile(this.files[0]); });
+    enableDropZone('#' + id + '_thumb', handleFile);
+
+    // Choosing an existing image previews + applies instantly.
+    $select.change(function () {
+      const value = $select.val();
+      setPreview(srcFor(value));
+      applyImage($upload, value);
+    });
+
+    // Delete the selected uploaded image (guard against the stock default).
+    root.find('.delete-image-picker').click(function () {
+      const button = $(this);
+      const name = $select.val();
+      if (!name || name === defaultValue) {
+        bootbox.alert(NOTHING_TO_DELETE);
+        return;
+      }
+      const payload = {};
+      payload[payloadKey] = name;
+      deleteImage(button, deleteEndpoint, payload, function () {
+        $select.find('option[value="' + name + '"]').remove();
+        $select.val(defaultValue);
+        setPreview(stockSrc);
+      });
+    });
   });
 
-  // Picking or dropping a file previews it in the login preview and stashes it for Save
-  function stashBackgroundFile(file) {
-    previewPickedFile(file, ['#bg-preview', '#bg_thumb'], 'background_unsaved',
-      function (f) { pendingBackgroundFile = f; });
-  }
-  $('#background_file').change(function () { stashBackgroundFile(this.files[0]); });
-  enableDropZone('#bg_thumb', stashBackgroundFile);
-
-  // Choosing an existing background clears any pending upload and previews the choice
-  $('#photo').change(function () {
-    pendingBackgroundFile = null;
-    setDirty('background_unsaved', true);
-    updateBackgroundPreview();
-  });
-
+  // ----- Login background opacity (image is handled by the picker above) -----
   $('.save-background').click(async function () {
     const button = $(this);
     const label = buttonSpinner(button);
-
-    // Upload a newly-picked file first; on failure, stop (uploadFile alerts).
-    let photo = $('#photo').find(":selected").val();
-    if (pendingBackgroundFile) {
-      const ok = await uploadFile('background', pendingBackgroundFile, null, 0, null, null, 'background_progress');
-      if (!ok) { buttonRestore(button, label); return; }
-      photo = pendingBackgroundFile.name;
-    }
-
-    const opacity = $('#modal_opacity').val();
     const token = getCookie("_xsrf");
     const res = await fetch(`/api/v2/crafty/config/customize`, {
       method: 'PATCH',
       headers: { 'X-XSRFToken': token },
-      body: JSON.stringify({ "photo": photo, "opacity": opacity }),
+      body: JSON.stringify({ photo: $('#background_select').val(), opacity: $('#modal_opacity').val() }),
     });
     const responseData = await res.json();
     if (responseData.status === "ok") {
-      // Reflect a newly-uploaded image in the dropdown without a full reload
-      if (pendingBackgroundFile) {
-        const select = $('#photo');
-        if (!select.find(`option[value="${photo}"]`).length) {
-          select.append(new Option(photo, photo));
-        }
-        select.val(photo);
-        pendingBackgroundFile = null;
-        updateBackgroundPreview();
-      }
       setDirty('background_unsaved', false);
       buttonSuccess(button, label);
     } else {
@@ -505,203 +552,35 @@
     }
   });
 
-  $('.delete-background').click(function () {
-    const button = $(this);
-    const photo = $('#photo').find(":selected").val();
-    if (!photo || photo === 'login_1.jpg') {
-      bootbox.alert(NOTHING_TO_DELETE);
-      return;
-    }
-    deleteImage(button, `/api/v2/crafty/config/customize`, { "photo": photo }, function () {
-      $(`#photo option[value="${photo}"]`).remove();
-      $('#photo').val('login_1.jpg');
-      pendingBackgroundFile = null;
-      setDirty('background_unsaved', false);
-      updateBackgroundPreview();
-    });
-  });
-
-  // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
-  let pendingEmbedFile = null;
-
-  // Any change to an embed field marks the section as not-yet-applied
-  $('#embed_form').on('change input', 'input, select', function () {
+  // ----- Embed metadata (image is handled by the picker above) -----
+  // Only the og-* fields dirty the form; the picker's select is excluded.
+  $('#embed_form').on('change input', '#og_enabled, #og_title, #og_description, #og_color', function () {
     setDirty('embed_unsaved', true);
-  });
-
-  // "Upload new" opens the hidden file dialog
-  $('#embed-upload-new').click(function () {
-    $('#embed_file').click();
-  });
-
-  // Picking or dropping a file previews it locally and stashes it for upload on Save
-  function stashEmbedFile(file) {
-    previewPickedFile(file, ['#embed_thumb'], 'embed_unsaved',
-      function (f) { pendingEmbedFile = f; });
-  }
-  $('#embed_file').change(function () { stashEmbedFile(this.files[0]); });
-  enableDropZone('#embed_thumb', stashEmbedFile);
-
-  // Choosing an existing image clears any pending upload and previews the choice
-  $('#og_image').change(function () {
-    pendingEmbedFile = null;
-    const selected = $(this).val();
-    const src = selected
-      ? `/static/assets/images/embed/${selected}`
-      : `/static/assets/images/Crafty_4-0.png`;
-    $('#embed_thumb').attr('src', src);
   });
 
   $('.save-embed').click(async function () {
     const button = $(this);
     const label = buttonSpinner(button);
-
-    // Upload a newly-picked file first; on failure, stop (uploadFile alerts).
-    let imageName = $('#og_image').find(":selected").val();
-    if (pendingEmbedFile) {
-      const ok = await uploadFile('embed', pendingEmbedFile, null, 0, null, null, 'embed_progress');
-      if (!ok) { buttonRestore(button, label); return; }
-      imageName = pendingEmbedFile.name;
-    }
-
     const payload = {
       og_enabled: $('#og_enabled').is(':checked'),
       og_title: $('#og_title').val(),
       og_description: $('#og_description').val(),
-      og_image: imageName,
       og_color: $('#og_color').val(),
     };
     const token = getCookie("_xsrf");
-    let res = await fetch(`/api/v2/crafty/config/embed`, {
-      method: 'PATCH',
-      headers: { 'X-XSRFToken': token },
-      body: JSON.stringify(payload),
-    });
-    let responseData = await res.json();
-    if (responseData.status === "ok") {
-      // Reflect a newly-uploaded image in the dropdown without a full reload
-      if (pendingEmbedFile) {
-        const select = $('#og_image');
-        if (!select.find(`option[value="${imageName}"]`).length) {
-          select.append(new Option(imageName, imageName));
-        }
-        select.val(imageName);
-        pendingEmbedFile = null;
-      }
-      setDirty('embed_unsaved', false);
-      buttonSuccess(button, label);
-    } else {
-      buttonRestore(button, label);
-      bootbox.alert({ title: responseData.error, message: responseData.error_data });
-    }
-  });
-
-  $('.delete-embed').click(function () {
-    const button = $(this);
-    const image = $('#og_image').find(":selected").val();
-    if (!image) {
-      bootbox.alert(NOTHING_TO_DELETE);
-      return;
-    }
-    deleteImage(button, `/api/v2/crafty/config/embed`, { "og_image": image }, function () {
-      $(`#og_image option[value="${image}"]`).remove();
-      $('#og_image').val('');
-      pendingEmbedFile = null;
-      setDirty('embed_unsaved', false);
-      $('#embed_thumb').attr('src', '/static/assets/images/Crafty_4-0.png');
-    });
-  });
-
-  // Holds newly-picked logo files until Save uploads them (null = use dropdown selection)
-  const pendingLogoFiles = { full: null, square: null };
-
-  ['full', 'square'].forEach(function (kind) {
-    $(`#logo-${kind}-upload-new`).click(function () {
-      $(`#logo_${kind}_file`).click();
-    });
-    function stashLogoFile(file) {
-      const targets = [`#logo_${kind}_thumb`];
-      if (kind === 'full') { targets.push('#login_preview_logo'); }
-      previewPickedFile(file, targets, `logo_${kind}_unsaved`,
-        function (f) { pendingLogoFiles[kind] = f; });
-    }
-    $(`#logo_${kind}_file`).change(function () { stashLogoFile(this.files[0]); });
-    enableDropZone(`#logo_${kind}_thumb`, stashLogoFile);
-    $(`#logo_${kind}_select`).change(function () {
-      pendingLogoFiles[kind] = null;
-      setDirty(`logo_${kind}_unsaved`, true);
-      const selected = $(this).val();
-      const src = selected ? `/static/assets/images/logos/${kind}/${selected}` : stockLogo(kind);
-      $(`#logo_${kind}_thumb`).attr('src', src);
-      if (kind === 'full') { $('#login_preview_logo').attr('src', src); }
-    });
-  });
-
-  // Stock logo path for a given kind (used when resetting/deleting back to default)
-  function stockLogo(kind) {
-    return kind === 'full'
-      ? '/static/assets/images/logo_long.svg'
-      : '/static/assets/images/logo_small.svg';
-  }
-
-  $('.save-logo').click(async function () {
-    const button = $(this);
-    const kind = button.data('kind');
-    const uploadType = `logo_${kind}`;
-    const label = buttonSpinner(button);
-
-    let imageName = $(`#logo_${kind}_select`).val();
-    if (pendingLogoFiles[kind]) {
-      const ok = await uploadFile(uploadType, pendingLogoFiles[kind], null, 0, null, null, `logo_${kind}_progress`);
-      if (!ok) { buttonRestore(button, label); return; }
-      imageName = pendingLogoFiles[kind].name;
-    }
-
-    const payload = {};
-    payload[uploadType] = imageName;
-    const token = getCookie("_xsrf");
-    const res = await fetch(`/api/v2/crafty/config/logos`, {
+    const res = await fetch(`/api/v2/crafty/config/embed`, {
       method: 'PATCH',
       headers: { 'X-XSRFToken': token },
       body: JSON.stringify(payload),
     });
     const responseData = await res.json();
     if (responseData.status === "ok") {
-      if (pendingLogoFiles[kind]) {
-        const select = $(`#logo_${kind}_select`);
-        if (!select.find(`option[value="${imageName}"]`).length) {
-          select.append(new Option(imageName, imageName));
-        }
-        select.val(imageName);
-        pendingLogoFiles[kind] = null;
-      }
-      setDirty(`logo_${kind}_unsaved`, false);
+      setDirty('embed_unsaved', false);
       buttonSuccess(button, label);
     } else {
       buttonRestore(button, label);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
     }
-  });
-
-  $('.delete-logo').click(function () {
-    const button = $(this);
-    const kind = button.data('kind');
-    const name = $(`#logo_${kind}_select`).val();
-    if (!name) {
-      bootbox.alert(NOTHING_TO_DELETE);
-      return;
-    }
-    const payload = {};
-    payload[`logo_${kind}`] = name;
-    const stock = stockLogo(kind);
-    deleteImage(button, `/api/v2/crafty/config/logos`, payload, function () {
-      $(`#logo_${kind}_select option[value="${name}"]`).remove();
-      $(`#logo_${kind}_select`).val('');
-      pendingLogoFiles[kind] = null;
-      setDirty(`logo_${kind}_unsaved`, false);
-      $(`#logo_${kind}_thumb`).attr('src', stock);
-      if (kind === 'full') { $('#login_preview_logo').attr('src', stock); }
-    });
   });
 
   $(document).ready(function () {
@@ -715,18 +594,6 @@
     document.getElementById('opacityValue').innerHTML = (opacity) + "%";
     document.getElementById('login-form-background').style.background = 'rgb(34, 36, 55, ' + (opacity / 100) + ')';
     setDirty('background_unsaved', true);
-  }
-
-  function updateBackgroundPreview() {
-    let src_path;
-    if ($("#photo").val() == "login_1.jpg") {
-      src_path = "../../static/assets/images/auth/".concat($("#photo").val());
-    }
-    else {
-      src_path = "../../static/assets/images/auth/custom/".concat($("#photo").val());
-    }
-    document.getElementById('bg-preview').src = src_path;
-    document.getElementById('bg_thumb').src = src_path;
   }
 </script>
 <script src="../../static/assets/js/shared/upload.js"></script>
