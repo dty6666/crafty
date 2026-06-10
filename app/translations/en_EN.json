@@ -97,7 +97,9 @@
     },
     "customLogin": {
         "apply": "Apply",
+        "backgroundChooseExisting": "Choose existing",
         "backgroundUpload": "Background Upload",
+        "backgroundUploadNew": "Upload new background",
         "customLoginPage": "Customise the Login Page",
         "delete": "Delete",
         "embedChooseExisting": "Choose existing",
@@ -120,6 +122,7 @@
         "logoFull": "Full logo (wide)",
         "logoSquare": "Square logo (icon)",
         "logoUploadNew": "Upload new logo",
+        "nothingToDelete": "That's the default image — there's nothing to delete.",
         "pageTitle": "Custom Login Page",
         "preview": "Preview",
         "select": "Select",

@@ -56,57 +56,31 @@
                     <div class="col-12 customize-col">
                       <h4>{{ translate('customLogin', 'loginImage', data['lang']) }}</h4>
                       <hr>
-                      <form class="form" name="zip" method="post" class="server-wizard" onSubmit="wait_msg(true)">
-                        {% raw xsrf_form_html() %}
-                        <input type="hidden" value="import_zip" name="create_type">
+                      <div class="form-group">
+                        <input type="file" id="background_file" accept="image/*" class="d-none">
+                        <button type="button" class="btn btn-info mb-2" id="background-upload-new">{{ translate('customLogin', 'backgroundUploadNew', data['lang']) }}</button>
                         <div class="form-group">
-                          <div id="upload_input" class="input-group">
-                            <div class="custom-file">
-                              <input type="file" class="custom-file-input" id="file" name="file" multiple="false" required>
-                              <label id="fileLabel" class="custom-file-label" for="file">{{ translate('customLogin',
-                                'labelLoginImage', data['lang']) }}</label>
-                            </div>
-                            <div class="input-group-append">
-                              <button type="button" class="btn btn-info upload-button" id="upload-button" onclick="uploadFile('background')" disabled>UPLOAD</button>
-                            </div>
-                          </div>
+                          <label for="photo">{{ translate('customLogin', 'backgroundChooseExisting', data['lang']) }}</label>
+                          <select class="form-select form-control form-control-lg select-css" id="photo" name="photo">
+                            {% for image in data["backgrounds"] %}
+                            <option value="{{image}}">{{image}}</option>
+                            {% end %}
+                          </select>
                         </div>
-                      </form>
-                      <hr>
-                      <hr />
-                      <form id="photo_form">
-                          <div class="form-group row">
-                            <label for="photo" class="col-sm-6 col-form-label">Selected Background Image</label>
-                            <div class="col-sm-6">
-                              <select class="form-select form-control form-control-lg select-css form-control-plaintext" id="photo" name="photo" form="photo_form" onchange="updateBackgroundPreview()">
-                                {% for image in data["backgrounds"] %}
-                                <option value="{{image}}">{{image}}</option>
-                                {% end %}
-                              </select>
-                            </div>
-                          </div>
-                          <div id="photo_loading" class="form-group" hidden>
-                            <div class="progress">
-                              <div class="progress-bar progress-bar-striped progress-bar-animated w-100" role="progressbar" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">&nbsp;<i class="ph ph-spinner-gap"></i></div>
-                            </div>
-                          </div>
-                          <div class="form-group row">
-                            <label class="col-sm-3" for="formControlRange">{{ translate('customLogin', 'loginOpacity',
-                              data['lang']) }}</label>
-                            <label class="col-sm-2 text-nowrap" id="opacityValue">{{ data['login_opacity'] }}%</label>
-                            <div class="range col-sm-7">
-                              <input type="range" class="form-control-range" id="modal_opacity" name="modal_opacity" onchange="previewOpacity()" min="0" max="100" value="{{ data['login_opacity'] }}">
-                            </div>
-                          </div>
-                          <div class="form-group">
-                            <button class="btn btn-outline-success select-photo" type="button">{{
-                              translate('customLogin',
-                              'apply', data['lang']) }}</button>
-                            <button class="btn btn-outline-danger delete-photo" type="button">{{
-                              translate('customLogin',
-                              'delete', data['lang']) }}</button>
-                          </div>
-                      </form>
+                        <div id="background_progress"></div>
+                      </div>
+                      <div class="form-group row">
+                        <label class="col-sm-3" for="formControlRange">{{ translate('customLogin', 'loginOpacity',
+                          data['lang']) }}</label>
+                        <label class="col-sm-2 text-nowrap" id="opacityValue">{{ data['login_opacity'] }}%</label>
+                        <div class="range col-sm-7">
+                          <input type="range" class="form-control-range" id="modal_opacity" name="modal_opacity" onchange="previewOpacity()" min="0" max="100" value="{{ data['login_opacity'] }}">
+                        </div>
+                      </div>
+                      <div class="form-group">
+                        <button class="btn btn-outline-success save-background" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                        <button class="btn btn-outline-danger delete-background" type="button">{{ translate('customLogin', 'delete', data['lang']) }}</button>
+                      </div>
                       <div class="form-group mt-3">
                         <label>{{ translate('customLogin', 'logoFull', data['lang']) }}</label>
                         <div class="d-flex align-items-start">
@@ -126,6 +100,7 @@
                             </div>
                             <div id="logo_full_progress"></div>
                             <button class="btn btn-outline-success save-logo" type="button" data-kind="full">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                            <button class="btn btn-outline-danger delete-logo" type="button" data-kind="full">{{ translate('customLogin', 'delete', data['lang']) }}</button>
                           </div>
                         </div>
                       </div>
@@ -148,6 +123,7 @@
                             </div>
                             <div id="logo_square_progress"></div>
                             <button class="btn btn-outline-success save-logo" type="button" data-kind="square">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                            <button class="btn btn-outline-danger delete-logo" type="button" data-kind="square">{{ translate('customLogin', 'delete', data['lang']) }}</button>
                           </div>
                         </div>
                       </div>
@@ -313,6 +289,7 @@
                     </div>
                     <div class="form-group">
                       <button class="btn btn-outline-success save-embed" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                      <button class="btn btn-outline-danger delete-embed" type="button">{{ translate('customLogin', 'delete', data['lang']) }}</button>
                     </div>
                   </form>
                 </div>
@@ -367,14 +344,6 @@
       $('.too_small2').popover("hide");
     } // New width
   });
-  $('#file').change(function () {
-    console.log("File changed");
-    if ($('#file').val()) {
-      $('#upload-button').prop("disabled", false);
-      document.getElementById("fileLabel").innerHTML = $('#file').val().split('\\').pop().split('/').pop();
-      console.log("File changed good");
-    }
-  });
 </script>
 <script>
 
@@ -393,51 +362,125 @@
     });
   });
 
-  $('.delete-photo').click(async function () {
-    let photo = $('#photo').find(":selected").val();
-    const token = getCookie("_xsrf")
-    let res = await fetch(`/api/v2/crafty/config/customize`, {
-      method: 'DELETE',
-      headers: {
-        'X-XSRFToken': token
-      },
-      body: JSON.stringify({ "photo": photo }),
-    });
-    let responseData = await res.json();
-    if (responseData.status === "ok") {
-      window.location.reload();
-    } else {
+  // Shown when Delete is clicked while the default (stock) image is selected.
+  const NOTHING_TO_DELETE = "{{ translate('customLogin', 'nothingToDelete', data['lang']) }}";
 
-      bootbox.alert({
-        title: responseData.error,
-        message: responseData.error_data
+  // Shared button feedback: spinner while busy, checkmark on success, restore on failure.
+  function buttonSpinner(button) {
+    const label = button.html();
+    button.prop('disabled', true).html('<i class="ph ph-spinner-gap ph-spin"></i> ' + label);
+    return label;
+  }
+  function buttonSuccess(button, label) {
+    button.html('<i class="ph ph-check"></i> ' + label);
+    setTimeout(function () {
+      button.find('i').fadeOut(600, function () {
+        button.prop('disabled', false).html(label);
       });
-    }
-  })
+    }, 2000);
+  }
+  function buttonRestore(button, label) {
+    button.prop('disabled', false).html(label);
+  }
 
-  $('.select-photo').click(async function () {
+  // Generic image delete: DELETE to endpoint with payload, run onSuccess on ok, button feedback throughout.
+  async function deleteImage(button, endpoint, payload, onSuccess) {
+    const label = buttonSpinner(button);
+    const token = getCookie("_xsrf");
+    const res = await fetch(endpoint, {
+      method: 'DELETE',
+      headers: { 'X-XSRFToken': token },
+      body: JSON.stringify(payload),
+    });
+    const responseData = await res.json();
+    if (responseData.status === "ok") {
+      onSuccess();
+      buttonSuccess(button, label);
+    } else {
+      buttonRestore(button, label);
+      bootbox.alert({ title: responseData.error, message: responseData.error_data });
+    }
+  }
+
+  // ----- Login background -----
+  // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
+  let pendingBackgroundFile = null;
+
+  // "Upload new" opens the hidden file dialog
+  $('#background-upload-new').click(function () {
+    $('#background_file').click();
+  });
+
+  // Picking a file previews it in the login preview and stashes it for upload on Save
+  $('#background_file').change(function () {
+    const file = this.files[0];
+    if (!file) { return; }
+    pendingBackgroundFile = file;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      $('#bg-preview').attr('src', e.target.result);
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Choosing an existing background clears any pending upload and previews the choice
+  $('#photo').change(function () {
+    pendingBackgroundFile = null;
+    updateBackgroundPreview();
+  });
+
+  $('.save-background').click(async function () {
+    const button = $(this);
+    const label = buttonSpinner(button);
+
+    // Upload a newly-picked file first; on failure, stop (uploadFile alerts).
     let photo = $('#photo').find(":selected").val();
-    let opacity = $('#modal_opacity').val();
-    console.log(JSON.stringify({ "photo": photo, "opacity": opacity }))
-    const token = getCookie("_xsrf")
-    let res = await fetch(`/api/v2/crafty/config/customize`, {
+    if (pendingBackgroundFile) {
+      const ok = await uploadFile('background', pendingBackgroundFile, null, 0, null, null, 'background_progress');
+      if (!ok) { buttonRestore(button, label); return; }
+      photo = pendingBackgroundFile.name;
+    }
+
+    const opacity = $('#modal_opacity').val();
+    const token = getCookie("_xsrf");
+    const res = await fetch(`/api/v2/crafty/config/customize`, {
       method: 'PATCH',
-      headers: {
-        'X-XSRFToken': token
-      },
+      headers: { 'X-XSRFToken': token },
       body: JSON.stringify({ "photo": photo, "opacity": opacity }),
     });
-    let responseData = await res.json();
+    const responseData = await res.json();
     if (responseData.status === "ok") {
-      window.location.reload();
+      // Reflect a newly-uploaded image in the dropdown without a full reload
+      if (pendingBackgroundFile) {
+        const select = $('#photo');
+        if (!select.find(`option[value="${photo}"]`).length) {
+          select.append(new Option(photo, photo));
+        }
+        select.val(photo);
+        pendingBackgroundFile = null;
+        updateBackgroundPreview();
+      }
+      buttonSuccess(button, label);
     } else {
-
-      bootbox.alert({
-        title: responseData.error,
-        message: responseData.error_data
-      });
+      buttonRestore(button, label);
+      bootbox.alert({ title: responseData.error, message: responseData.error_data });
     }
-  })
+  });
+
+  $('.delete-background').click(function () {
+    const button = $(this);
+    const photo = $('#photo').find(":selected").val();
+    if (!photo || photo === 'login_1.jpg') {
+      bootbox.alert(NOTHING_TO_DELETE);
+      return;
+    }
+    deleteImage(button, `/api/v2/crafty/config/customize`, { "photo": photo }, function () {
+      $(`#photo option[value="${photo}"]`).remove();
+      $('#photo').val('login_1.jpg');
+      pendingBackgroundFile = null;
+      updateBackgroundPreview();
+    });
+  });
 
   // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
   let pendingEmbedFile = null;
@@ -473,17 +516,13 @@
 
   $('.save-embed').click(async function () {
     const button = $(this);
-    const originalLabel = button.html();
-    button.prop('disabled', true).html('<i class="ph ph-spinner-gap ph-spin"></i> ' + originalLabel);
+    const label = buttonSpinner(button);
 
     // Upload a newly-picked file first; on failure, stop (uploadFile alerts).
     let imageName = $('#og_image').find(":selected").val();
     if (pendingEmbedFile) {
       const ok = await uploadFile('embed', pendingEmbedFile, null, 0, null, null, 'embed_progress');
-      if (!ok) {
-        button.prop('disabled', false).html(originalLabel);
-        return;
-      }
+      if (!ok) { buttonRestore(button, label); return; }
       imageName = pendingEmbedFile.name;
     }
 
@@ -511,17 +550,26 @@
         select.val(imageName);
         pendingEmbedFile = null;
       }
-      // Replace the spinner with a checkmark, then fade it out and restore the button
-      button.html('<i class="ph ph-check"></i> ' + originalLabel);
-      setTimeout(function () {
-        button.find('i').fadeOut(600, function () {
-          button.prop('disabled', false).html(originalLabel);
-        });
-      }, 2000);
+      buttonSuccess(button, label);
     } else {
-      button.prop('disabled', false).html(originalLabel);
+      buttonRestore(button, label);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
     }
+  });
+
+  $('.delete-embed').click(function () {
+    const button = $(this);
+    const image = $('#og_image').find(":selected").val();
+    if (!image) {
+      bootbox.alert(NOTHING_TO_DELETE);
+      return;
+    }
+    deleteImage(button, `/api/v2/crafty/config/embed`, { "og_image": image }, function () {
+      $(`#og_image option[value="${image}"]`).remove();
+      $('#og_image').val('');
+      pendingEmbedFile = null;
+      $('#embed_thumb').attr('src', '/static/assets/images/Crafty_4-0.png');
+    });
   });
 
   // Holds newly-picked logo files until Save uploads them (null = use dropdown selection)
@@ -545,26 +593,29 @@
     $(`#logo_${kind}_select`).change(function () {
       pendingLogoFiles[kind] = null;
       const selected = $(this).val();
-      const stock = kind === 'full'
-        ? '/static/assets/images/logo_long.svg'
-        : '/static/assets/images/logo_small.svg';
-      const src = selected ? `/static/assets/images/logos/${kind}/${selected}` : stock;
+      const src = selected ? `/static/assets/images/logos/${kind}/${selected}` : stockLogo(kind);
       $(`#logo_${kind}_thumb`).attr('src', src);
       if (kind === 'full') { $('#login_preview_logo').attr('src', src); }
     });
   });
 
+  // Stock logo path for a given kind (used when resetting/deleting back to default)
+  function stockLogo(kind) {
+    return kind === 'full'
+      ? '/static/assets/images/logo_long.svg'
+      : '/static/assets/images/logo_small.svg';
+  }
+
   $('.save-logo').click(async function () {
     const button = $(this);
     const kind = button.data('kind');
     const uploadType = `logo_${kind}`;
-    const originalLabel = button.html();
-    button.prop('disabled', true).html('<i class="ph ph-spinner-gap ph-spin"></i> ' + originalLabel);
+    const label = buttonSpinner(button);
 
     let imageName = $(`#logo_${kind}_select`).val();
     if (pendingLogoFiles[kind]) {
       const ok = await uploadFile(uploadType, pendingLogoFiles[kind], null, 0, null, null, `logo_${kind}_progress`);
-      if (!ok) { button.prop('disabled', false).html(originalLabel); return; }
+      if (!ok) { buttonRestore(button, label); return; }
       imageName = pendingLogoFiles[kind].name;
     }
 
@@ -586,16 +637,31 @@
         select.val(imageName);
         pendingLogoFiles[kind] = null;
       }
-      button.html('<i class="ph ph-check"></i> ' + originalLabel);
-      setTimeout(function () {
-        button.find('i').fadeOut(600, function () {
-          button.prop('disabled', false).html(originalLabel);
-        });
-      }, 2000);
+      buttonSuccess(button, label);
     } else {
-      button.prop('disabled', false).html(originalLabel);
+      buttonRestore(button, label);
       bootbox.alert({ title: responseData.error, message: responseData.error_data });
     }
+  });
+
+  $('.delete-logo').click(function () {
+    const button = $(this);
+    const kind = button.data('kind');
+    const name = $(`#logo_${kind}_select`).val();
+    if (!name) {
+      bootbox.alert(NOTHING_TO_DELETE);
+      return;
+    }
+    const payload = {};
+    payload[`logo_${kind}`] = name;
+    const stock = stockLogo(kind);
+    deleteImage(button, `/api/v2/crafty/config/logos`, payload, function () {
+      $(`#logo_${kind}_select option[value="${name}"]`).remove();
+      $(`#logo_${kind}_select`).val('');
+      pendingLogoFiles[kind] = null;
+      $(`#logo_${kind}_thumb`).attr('src', stock);
+      if (kind === 'full') { $('#login_preview_logo').attr('src', stock); }
+    });
   });
 
   $(document).ready(function () {
@@ -608,10 +674,6 @@
     console.debug("Selected Opacity = " + opacity + "%");
     document.getElementById('opacityValue').innerHTML = (opacity) + "%";
     document.getElementById('login-form-background').style.background = 'rgb(34, 36, 55, ' + (opacity / 100) + ')';
-  }
-
-  function updateBackgroundSelect() {
-    $("#photo").val($("#try_photo").val()).change();
   }
 
   function updateBackgroundPreview() {
