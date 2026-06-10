@@ -85,6 +85,8 @@
                           <input type="range" class="form-control-range" id="modal_opacity" name="modal_opacity" min="0" max="100" value="{{ data['login_opacity'] }}">
                         </div>
                       </div>
+                      <h4>{{ translate('customLogin', 'logosTitle', data['lang']) }}</h4>
+                      <hr class="section-divider">
                       <div class="form-group mt-3">
                         {% set picker = {
                           'id': 'logo_full',
