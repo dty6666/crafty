@@ -85,6 +85,7 @@
                           <div class="form-group">
                             <button class="btn btn-outline-success save-background" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
                             <button class="btn btn-outline-danger delete-background" type="button">{{ translate('customLogin', 'delete', data['lang']) }}</button>
+                            <small id="background_unsaved" class="text-warning d-none ml-2"><i class="ph ph-warning-circle"></i> {{ translate('customLogin', 'unsavedChanges', data['lang']) }}</small>
                           </div>
                         </div>
                       </div>
@@ -109,6 +110,7 @@
                             <div id="logo_full_progress"></div>
                             <button class="btn btn-outline-success save-logo" type="button" data-kind="full">{{ translate('customLogin', 'apply', data['lang']) }}</button>
                             <button class="btn btn-outline-danger delete-logo" type="button" data-kind="full">{{ translate('customLogin', 'delete', data['lang']) }}</button>
+                            <small id="logo_full_unsaved" class="text-warning d-none ml-2"><i class="ph ph-warning-circle"></i> {{ translate('customLogin', 'unsavedChanges', data['lang']) }}</small>
                           </div>
                         </div>
                       </div>
@@ -133,6 +135,7 @@
                             <div id="logo_square_progress"></div>
                             <button class="btn btn-outline-success save-logo" type="button" data-kind="square">{{ translate('customLogin', 'apply', data['lang']) }}</button>
                             <button class="btn btn-outline-danger delete-logo" type="button" data-kind="square">{{ translate('customLogin', 'delete', data['lang']) }}</button>
+                            <small id="logo_square_unsaved" class="text-warning d-none ml-2"><i class="ph ph-warning-circle"></i> {{ translate('customLogin', 'unsavedChanges', data['lang']) }}</small>
                           </div>
                         </div>
                       </div>
@@ -303,6 +306,7 @@
                     <div class="form-group">
                       <button class="btn btn-outline-success save-embed" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
                       <button class="btn btn-outline-danger delete-embed" type="button">{{ translate('customLogin', 'delete', data['lang']) }}</button>
+                      <small id="embed_unsaved" class="text-warning d-none ml-2"><i class="ph ph-warning-circle"></i> {{ translate('customLogin', 'unsavedChanges', data['lang']) }}</small>
                     </div>
                   </form>
                 </div>
@@ -419,6 +423,11 @@
   // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
   let pendingBackgroundFile = null;
 
+  // Show/hide a section's "not applied yet" hint by its hint element id
+  function setDirty(hintId, dirty) {
+    $('#' + hintId).toggleClass('d-none', !dirty);
+  }
+
   // "Upload new" opens the hidden file dialog
   $('#background-upload-new').click(function () {
     $('#background_file').click();
@@ -429,6 +438,7 @@
     const file = this.files[0];
     if (!file) { return; }
     pendingBackgroundFile = file;
+    setDirty('background_unsaved', true);
     const reader = new FileReader();
     reader.onload = function (e) {
       $('#bg-preview').attr('src', e.target.result);
@@ -440,6 +450,7 @@
   // Choosing an existing background clears any pending upload and previews the choice
   $('#photo').change(function () {
     pendingBackgroundFile = null;
+    setDirty('background_unsaved', true);
     updateBackgroundPreview();
   });
 
@@ -474,6 +485,7 @@
         pendingBackgroundFile = null;
         updateBackgroundPreview();
       }
+      setDirty('background_unsaved', false);
       buttonSuccess(button, label);
     } else {
       buttonRestore(button, label);
@@ -492,12 +504,18 @@
       $(`#photo option[value="${photo}"]`).remove();
       $('#photo').val('login_1.jpg');
       pendingBackgroundFile = null;
+      setDirty('background_unsaved', false);
       updateBackgroundPreview();
     });
   });
 
   // Holds a newly-picked File until Save uploads it (null = use the dropdown selection)
   let pendingEmbedFile = null;
+
+  // Any change to an embed field marks the section as not-yet-applied
+  $('#embed_form').on('change input', 'input, select', function () {
+    setDirty('embed_unsaved', true);
+  });
 
   // "Upload new" opens the hidden file dialog
   $('#embed-upload-new').click(function () {
@@ -564,6 +582,7 @@
         select.val(imageName);
         pendingEmbedFile = null;
       }
+      setDirty('embed_unsaved', false);
       buttonSuccess(button, label);
     } else {
       buttonRestore(button, label);
@@ -582,6 +601,7 @@
       $(`#og_image option[value="${image}"]`).remove();
       $('#og_image').val('');
       pendingEmbedFile = null;
+      setDirty('embed_unsaved', false);
       $('#embed_thumb').attr('src', '/static/assets/images/Crafty_4-0.png');
     });
   });
@@ -597,6 +617,7 @@
       const file = this.files[0];
       if (!file) { return; }
       pendingLogoFiles[kind] = file;
+      setDirty(`logo_${kind}_unsaved`, true);
       const reader = new FileReader();
       reader.onload = function (e) {
         $(`#logo_${kind}_thumb`).attr('src', e.target.result);
@@ -606,6 +627,7 @@
     });
     $(`#logo_${kind}_select`).change(function () {
       pendingLogoFiles[kind] = null;
+      setDirty(`logo_${kind}_unsaved`, true);
       const selected = $(this).val();
       const src = selected ? `/static/assets/images/logos/${kind}/${selected}` : stockLogo(kind);
       $(`#logo_${kind}_thumb`).attr('src', src);
@@ -651,6 +673,7 @@
         select.val(imageName);
         pendingLogoFiles[kind] = null;
       }
+      setDirty(`logo_${kind}_unsaved`, false);
       buttonSuccess(button, label);
     } else {
       buttonRestore(button, label);
@@ -673,6 +696,7 @@
       $(`#logo_${kind}_select option[value="${name}"]`).remove();
       $(`#logo_${kind}_select`).val('');
       pendingLogoFiles[kind] = null;
+      setDirty(`logo_${kind}_unsaved`, false);
       $(`#logo_${kind}_thumb`).attr('src', stock);
       if (kind === 'full') { $('#login_preview_logo').attr('src', stock); }
     });
@@ -688,6 +712,7 @@
     console.debug("Selected Opacity = " + opacity + "%");
     document.getElementById('opacityValue').innerHTML = (opacity) + "%";
     document.getElementById('login-form-background').style.background = 'rgb(34, 36, 55, ' + (opacity / 100) + ')';
+    setDirty('background_unsaved', true);
   }
 
   function updateBackgroundPreview() {

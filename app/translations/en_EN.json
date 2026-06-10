@@ -126,7 +126,8 @@
         "pageTitle": "Custom Login Page",
         "preview": "Preview",
         "select": "Select",
-        "selectImage": "Select an image"
+        "selectImage": "Select an image",
+        "unsavedChanges": "Not applied yet. Click Apply to save."
     },
     "dashboard": {
         "actions": "Actions",
