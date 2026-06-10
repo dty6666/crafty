@@ -587,6 +587,42 @@ div.form-group.reset-secret {
     object-fit: contain;
 }
 
+/* Customize-tab image controls: a fixed-width thumbnail column so the
+   Upload / Choose existing / Apply controls of the background, full-logo
+   and square-logo sections all line up at the same left edge, regardless
+   of each thumbnail's own dimensions. */
+.brand-thumb {
+    -webkit-box-flex: 0;
+    -ms-flex: 0 0 160px;
+    flex: 0 0 160px;
+    width: 160px;
+    margin-right: 1rem;
+    text-align: center;
+}
+
+.brand-thumb img {
+    max-width: 100%;
+    object-fit: contain;
+    border: 1px solid var(--card-banner-bg, #444);
+    border-radius: 4px;
+}
+
+#bg_thumb {
+    width: 160px;
+    height: 90px;
+    object-fit: cover;
+}
+
+#logo_full_thumb {
+    width: 160px;
+    height: 64px;
+}
+
+#logo_square_thumb {
+    width: 96px;
+    height: 96px;
+}
+
 /* Customize-tab two-column split. Stacks (full width) by default so the
    login preview sits below the fields; goes side-by-side only past 1590px,
    where the content area (minus the ~270px sidebar) is wide enough for two

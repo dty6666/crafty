@@ -56,36 +56,44 @@
                     <div class="col-12 customize-col">
                       <h4>{{ translate('customLogin', 'loginImage', data['lang']) }}</h4>
                       <hr>
-                      <div class="form-group">
-                        <input type="file" id="background_file" accept="image/*" class="d-none">
-                        <button type="button" class="btn btn-info mb-2" id="background-upload-new">{{ translate('customLogin', 'backgroundUploadNew', data['lang']) }}</button>
-                        <div class="form-group">
-                          <label for="photo">{{ translate('customLogin', 'backgroundChooseExisting', data['lang']) }}</label>
-                          <select class="form-select form-control form-control-lg select-css" id="photo" name="photo">
-                            {% for image in data["backgrounds"] %}
-                            <option value="{{image}}">{{image}}</option>
-                            {% end %}
-                          </select>
+                      <div class="d-flex align-items-start">
+                        <div class="brand-thumb">
+                          <img id="bg_thumb" src="../../static/assets/images/auth/{{ data['background'] }}" alt="background preview">
                         </div>
-                        <div id="background_progress"></div>
-                      </div>
-                      <div class="form-group row">
-                        <label class="col-sm-3" for="formControlRange">{{ translate('customLogin', 'loginOpacity',
-                          data['lang']) }}</label>
-                        <label class="col-sm-2 text-nowrap" id="opacityValue">{{ data['login_opacity'] }}%</label>
-                        <div class="range col-sm-7">
-                          <input type="range" class="form-control-range" id="modal_opacity" name="modal_opacity" onchange="previewOpacity()" min="0" max="100" value="{{ data['login_opacity'] }}">
+                        <div class="flex-grow-1">
+                          <div class="form-group">
+                            <input type="file" id="background_file" accept="image/*" class="d-none">
+                            <button type="button" class="btn btn-info mb-2" id="background-upload-new">{{ translate('customLogin', 'backgroundUploadNew', data['lang']) }}</button>
+                            <div class="form-group">
+                              <label for="photo">{{ translate('customLogin', 'backgroundChooseExisting', data['lang']) }}</label>
+                              <select class="form-select form-control form-control-lg select-css" id="photo" name="photo">
+                                {% for image in data["backgrounds"] %}
+                                <option value="{{image}}">{{image}}</option>
+                                {% end %}
+                              </select>
+                            </div>
+                            <div id="background_progress"></div>
+                          </div>
+                          <div class="form-group row">
+                            <label class="col-sm-3" for="formControlRange">{{ translate('customLogin', 'loginOpacity',
+                              data['lang']) }}</label>
+                            <label class="col-sm-2 text-nowrap" id="opacityValue">{{ data['login_opacity'] }}%</label>
+                            <div class="range col-sm-7">
+                              <input type="range" class="form-control-range" id="modal_opacity" name="modal_opacity" onchange="previewOpacity()" min="0" max="100" value="{{ data['login_opacity'] }}">
+                            </div>
+                          </div>
+                          <div class="form-group">
+                            <button class="btn btn-outline-success save-background" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
+                            <button class="btn btn-outline-danger delete-background" type="button">{{ translate('customLogin', 'delete', data['lang']) }}</button>
+                          </div>
                         </div>
-                      </div>
-                      <div class="form-group">
-                        <button class="btn btn-outline-success save-background" type="button">{{ translate('customLogin', 'apply', data['lang']) }}</button>
-                        <button class="btn btn-outline-danger delete-background" type="button">{{ translate('customLogin', 'delete', data['lang']) }}</button>
                       </div>
                       <div class="form-group mt-3">
                         <label>{{ translate('customLogin', 'logoFull', data['lang']) }}</label>
                         <div class="d-flex align-items-start">
-                          <img id="logo_full_thumb" src="{{ data['brand']['full'] }}" alt="full logo preview"
-                               style="width: 160px; height: 64px; object-fit: contain; border: 1px solid var(--card-banner-bg, #444); border-radius: 4px; margin-right: 1rem;">
+                          <div class="brand-thumb">
+                            <img id="logo_full_thumb" src="{{ data['brand']['full'] }}" alt="full logo preview">
+                          </div>
                           <div class="flex-grow-1">
                             <input type="file" id="logo_full_file" accept="image/*" class="d-none">
                             <button type="button" class="btn btn-info mb-2" id="logo-full-upload-new">{{ translate('customLogin', 'logoUploadNew', data['lang']) }}</button>
@@ -107,8 +115,9 @@
                       <div class="form-group mt-3">
                         <label>{{ translate('customLogin', 'logoSquare', data['lang']) }}</label>
                         <div class="d-flex align-items-start">
-                          <img id="logo_square_thumb" src="{{ data['brand']['square'] }}" alt="square logo preview"
-                               style="width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--card-banner-bg, #444); border-radius: 4px; margin-right: 1rem;">
+                          <div class="brand-thumb">
+                            <img id="logo_square_thumb" src="{{ data['brand']['square'] }}" alt="square logo preview">
+                          </div>
                           <div class="flex-grow-1">
                             <input type="file" id="logo_square_file" accept="image/*" class="d-none">
                             <button type="button" class="btn btn-info mb-2" id="logo-square-upload-new">{{ translate('customLogin', 'logoUploadNew', data['lang']) }}</button>
@@ -419,6 +428,7 @@
     const reader = new FileReader();
     reader.onload = function (e) {
       $('#bg-preview').attr('src', e.target.result);
+      $('#bg_thumb').attr('src', e.target.result);
     };
     reader.readAsDataURL(file);
   });
@@ -677,14 +687,15 @@
   }
 
   function updateBackgroundPreview() {
-    var img = document.getElementById('bg-preview');
+    let src_path;
     if ($("#photo").val() == "login_1.jpg") {
-      var src_path = "../../static/assets/images/auth/".concat($("#photo").val());
+      src_path = "../../static/assets/images/auth/".concat($("#photo").val());
     }
     else {
-      var src_path = "../../static/assets/images/auth/custom/".concat($("#photo").val());
+      src_path = "../../static/assets/images/auth/custom/".concat($("#photo").val());
     }
-    img.src = src_path;
+    document.getElementById('bg-preview').src = src_path;
+    document.getElementById('bg_thumb').src = src_path;
   }
 </script>
 <script src="../../static/assets/js/shared/upload.js"></script>
