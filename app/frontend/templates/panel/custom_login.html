@@ -153,7 +153,11 @@
                                     overflow: hidden;
                                     top: 50%;
                                     left: 50%;
-                                    transform: translateX(-50%) translateY(-50%);
+                                    /* Scale the whole modal down as a unit so its size
+                                       relative to the background matches the real login
+                                       page (a compact card, not a near-full-width panel). */
+                                    transform: translate(-50%, -50%) scale(0.62);
+                                    transform-origin: center center;
                                     max-width: 90%;
                                     max-height: 90%;
                                   }
