@@ -125,6 +125,7 @@
         "nothingToDelete": "That's the default image — there's nothing to delete.",
         "pageTitle": "Custom Login Page",
         "preview": "Preview",
+        "recommendedSize": "Recommended size:",
         "select": "Select",
         "selectImage": "Select an image",
         "unsavedChanges": "Not applied yet. Click Apply to save."

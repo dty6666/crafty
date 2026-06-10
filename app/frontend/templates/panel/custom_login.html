@@ -64,6 +64,7 @@
                           <div class="form-group">
                             <input type="file" id="background_file" accept="image/*" class="d-none">
                             <button type="button" class="btn btn-info mb-2" id="background-upload-new">{{ translate('customLogin', 'backgroundUploadNew', data['lang']) }}</button>
+                            <small class="text-muted d-block mb-2">{{ translate('customLogin', 'recommendedSize', data['lang']) }} 1920×1080</small>
                             <div class="form-group">
                               <label for="photo">{{ translate('customLogin', 'backgroundChooseExisting', data['lang']) }}</label>
                               <select class="form-select form-control form-control-lg select-css" id="photo" name="photo">
@@ -98,6 +99,7 @@
                           <div class="flex-grow-1">
                             <input type="file" id="logo_full_file" accept="image/*" class="d-none">
                             <button type="button" class="btn btn-info mb-2" id="logo-full-upload-new">{{ translate('customLogin', 'logoUploadNew', data['lang']) }}</button>
+                            <small class="text-muted d-block mb-2">{{ translate('customLogin', 'recommendedSize', data['lang']) }} 512×128</small>
                             <div class="form-group">
                               <label for="logo_full_select">{{ translate('customLogin', 'logoChooseExisting', data['lang']) }}</label>
                               <select class="form-select form-control form-control-lg select-css" id="logo_full_select">
@@ -123,6 +125,7 @@
                           <div class="flex-grow-1">
                             <input type="file" id="logo_square_file" accept="image/*" class="d-none">
                             <button type="button" class="btn btn-info mb-2" id="logo-square-upload-new">{{ translate('customLogin', 'logoUploadNew', data['lang']) }}</button>
+                            <small class="text-muted d-block mb-2">{{ translate('customLogin', 'recommendedSize', data['lang']) }} 256×256</small>
                             <div class="form-group">
                               <label for="logo_square_select">{{ translate('customLogin', 'logoChooseExisting', data['lang']) }}</label>
                               <select class="form-select form-control form-control-lg select-css" id="logo_square_select">
@@ -289,6 +292,7 @@
                           <div class="flex-grow-1">
                             <input type="file" id="embed_file" name="embed_file" accept="image/*" class="d-none">
                             <button type="button" class="btn btn-info mb-2" id="embed-upload-new">{{ translate('customLogin', 'embedUploadNew', data['lang']) }}</button>
+                            <small class="text-muted d-block mb-2">{{ translate('customLogin', 'recommendedSize', data['lang']) }} 1200×630</small>
                             <div class="form-group">
                               <label for="og_image">{{ translate('customLogin', 'embedChooseExisting', data['lang']) }}</label>
                               <select class="form-select form-control form-control-lg select-css" id="og_image" name="og_image">
