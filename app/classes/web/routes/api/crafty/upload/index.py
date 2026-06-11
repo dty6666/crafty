@@ -195,13 +195,7 @@ class ApiFilesUploadHandler(BaseApiHandler):
                 await self._assemble_chunks(file_path, total_chunks, auth_data)
                 self._cleanup_temp_resources()
 
-                # SVGs are XML, not raster images: PIL can't open them and they
-                # carry no EXIF, so they're left as-is for now (sanitizing SVG
-                # markup is a pending decision for the maintainers).
-                is_svg = (
-                    self.file_helper.check_mime_types(self.filename) == "image/svg+xml"
-                )
-                if not is_svg and not self._strip_exif(file_path) and self.image_upload:
+                if not self._strip_exif(file_path) and self.image_upload:
                     # Not a valid raster image: drop it and report cleanly rather
                     # than letting the request 500 with an HTML page.
                     os.remove(file_path)
@@ -273,7 +267,13 @@ class ApiFilesUploadHandler(BaseApiHandler):
 
         Returns False when the file isn't a decodable raster image, leaving it
         on disk untouched so the caller can decide whether that's an error.
+
+        SVGs are XML, not raster data: PIL can't open them and they carry no
+        EXIF, so they're reported as handled and left alone (sanitizing SVG
+        markup is a pending decision for the maintainers).
         """
+        if self.file_helper.check_mime_types(self.filename) == "image/svg+xml":
+            return True
         logger.debug("Stripping exif data from image")
         try:
             with Image.open(image_path) as image:
