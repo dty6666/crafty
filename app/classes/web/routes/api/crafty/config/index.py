@@ -577,37 +577,11 @@ class ApiCraftyEmbedIndexHandler(BaseApiHandler):
         auth_data = self.authenticate_user()
         if not auth_data:
             return
-
-        if not auth_data[4]["superuser"]:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "NOT_AUTHORIZED",
-                    "error_data": self.helper.translation.translate(
-                        "validators", "insufficientPerms", auth_data[4]["lang"]
-                    ),
-                },
-            )
-
-        try:
-            data = orjson.loads(self.request.body)
-        except orjson.JSONDecodeError as e:
-            return self.finish_json(
-                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
-            )
-
-        try:
-            validate(data, embed_json_schema)
-        except ValidationError as e:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "INVALID_JSON_SCHEMA",
-                    "error_data": str(e),
-                },
-            )
+        if not self.require_superuser(auth_data):
+            return
+        data = self.load_and_validate(embed_json_schema)
+        if data is None:
+            return
 
         self.controller.management.set_embed_settings(data)
         self.controller.management.add_to_audit_log(
@@ -623,37 +597,11 @@ class ApiCraftyEmbedIndexHandler(BaseApiHandler):
         auth_data = self.authenticate_user()
         if not auth_data:
             return
-
-        if not auth_data[4]["superuser"]:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "NOT_AUTHORIZED",
-                    "error_data": self.helper.translation.translate(
-                        "validators", "insufficientPerms", auth_data[4]["lang"]
-                    ),
-                },
-            )
-
-        try:
-            data = orjson.loads(self.request.body)
-        except orjson.JSONDecodeError as e:
-            return self.finish_json(
-                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
-            )
-
-        try:
-            validate(data, embed_delete_schema)
-        except ValidationError as e:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "INVALID_JSON_SCHEMA",
-                    "error_data": str(e),
-                },
-            )
+        if not self.require_superuser(auth_data):
+            return
+        data = self.load_and_validate(embed_delete_schema)
+        if data is None:
+            return
 
         filename = data["og_image"]
         if not filename:
@@ -667,19 +615,11 @@ class ApiCraftyEmbedIndexHandler(BaseApiHandler):
             )
 
         folder = "app/frontend/static/assets/images/embed"
-        if not self.helper.validate_traversal(
+        if not self.reject_traversal(
             os.path.join(self.controller.project_root, folder),
             os.path.join(self.controller.project_root, folder, filename),
         ):
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "TRAVERSAL DETECTED",
-                    "error_data": "TRIED TO REACH FILES THAT ARE"
-                    " NOT SUPPOSED TO BE ACCESSIBLE",
-                },
-            )
+            return
 
         FileHelpers.del_file(
             os.path.join(self.controller.project_root, folder, filename)
@@ -702,37 +642,11 @@ class ApiCraftyLogosIndexHandler(BaseApiHandler):
         auth_data = self.authenticate_user()
         if not auth_data:
             return
-
-        if not auth_data[4]["superuser"]:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "NOT_AUTHORIZED",
-                    "error_data": self.helper.translation.translate(
-                        "validators", "insufficientPerms", auth_data[4]["lang"]
-                    ),
-                },
-            )
-
-        try:
-            data = orjson.loads(self.request.body)
-        except orjson.JSONDecodeError as e:
-            return self.finish_json(
-                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
-            )
-
-        try:
-            validate(data, logos_json_schema)
-        except ValidationError as e:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "INVALID_JSON_SCHEMA",
-                    "error_data": str(e),
-                },
-            )
+        if not self.require_superuser(auth_data):
+            return
+        data = self.load_and_validate(logos_json_schema)
+        if data is None:
+            return
 
         # Reject path traversal for any non-empty filename.
         folders = {
@@ -743,19 +657,11 @@ class ApiCraftyLogosIndexHandler(BaseApiHandler):
             filename = data.get(key)
             if not filename:
                 continue
-            if not self.helper.validate_traversal(
+            if not self.reject_traversal(
                 os.path.join(self.controller.project_root, folder),
                 os.path.join(self.controller.project_root, folder, filename),
             ):
-                return self.finish_json(
-                    400,
-                    {
-                        "status": "error",
-                        "error": "TRAVERSAL DETECTED",
-                        "error_data": "TRIED TO REACH FILES THAT ARE"
-                        " NOT SUPPOSED TO BE ACCESSIBLE",
-                    },
-                )
+                return
 
         self.controller.management.set_brand_settings(data)
         self.controller.refresh_brand_cache()
@@ -772,37 +678,11 @@ class ApiCraftyLogosIndexHandler(BaseApiHandler):
         auth_data = self.authenticate_user()
         if not auth_data:
             return
-
-        if not auth_data[4]["superuser"]:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "NOT_AUTHORIZED",
-                    "error_data": self.helper.translation.translate(
-                        "validators", "insufficientPerms", auth_data[4]["lang"]
-                    ),
-                },
-            )
-
-        try:
-            data = orjson.loads(self.request.body)
-        except orjson.JSONDecodeError as e:
-            return self.finish_json(
-                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
-            )
-
-        try:
-            validate(data, logos_json_schema)
-        except ValidationError as e:
-            return self.finish_json(
-                400,
-                {
-                    "status": "error",
-                    "error": "INVALID_JSON_SCHEMA",
-                    "error_data": str(e),
-                },
-            )
+        if not self.require_superuser(auth_data):
+            return
+        data = self.load_and_validate(logos_json_schema)
+        if data is None:
+            return
 
         folders = {
             "logo_full": "app/frontend/static/assets/images/logos/full",
@@ -815,19 +695,11 @@ class ApiCraftyLogosIndexHandler(BaseApiHandler):
             filename = data.get(key)
             if not filename:
                 continue
-            if not self.helper.validate_traversal(
+            if not self.reject_traversal(
                 os.path.join(self.controller.project_root, folder),
                 os.path.join(self.controller.project_root, folder, filename),
             ):
-                return self.finish_json(
-                    400,
-                    {
-                        "status": "error",
-                        "error": "TRAVERSAL DETECTED",
-                        "error_data": "TRIED TO REACH FILES THAT ARE"
-                        " NOT SUPPOSED TO BE ACCESSIBLE",
-                    },
-                )
+                return
             FileHelpers.del_file(
                 os.path.join(self.controller.project_root, folder, filename)
             )
