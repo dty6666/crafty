@@ -23,14 +23,21 @@ class ApiFilesUploadHandler(BaseApiHandler):
         return self.upload_locks[key]
 
     def _finish_unauthorized(self, auth_data):
+        """Return a standardized NOT_AUTHORIZED error.
+
+        The upload client (``upload.js``) reads error text from ``data.message``,
+        so every error response on these endpoints must use that shape.
+        """
         return self.finish_json(
             400,
             {
                 "status": "error",
                 "error": "NOT_AUTHORIZED",
-                "error_data": self.helper.translation.translate(
-                    "validators", "insufficientPerms", auth_data[4]["lang"]
-                ),
+                "data": {
+                    "message": self.helper.translation.translate(
+                        "validators", "insufficientPerms", auth_data[4]["lang"]
+                    )
+                },
             },
         )
 
@@ -55,7 +62,12 @@ class ApiFilesUploadHandler(BaseApiHandler):
         except ValueError as why:
             logger.exception(FAILED_MSG, str(why))
             self.finish_json(
-                400, {"status": "error", "error": "BAD REQUEST", "error_data": str(why)}
+                400,
+                {
+                    "status": "error",
+                    "error": "BAD REQUEST",
+                    "data": {"message": str(why)},
+                },
             )
             return False
 
@@ -146,7 +158,12 @@ class ApiFilesUploadHandler(BaseApiHandler):
         except ValueError as why:
             logger.exception(FAILED_MSG, str(why))
             return self.finish_json(
-                400, {"status": "error", "error": "BAD REQUEST", "error_data": str(why)}
+                400,
+                {
+                    "status": "error",
+                    "error": "BAD REQUEST",
+                    "data": {"message": str(why)},
+                },
             )
 
         async with self.get_lock(self.file_id):
