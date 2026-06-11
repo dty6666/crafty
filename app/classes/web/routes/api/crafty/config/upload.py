@@ -26,6 +26,7 @@ class APICraftyCustomizeUpload(ApiFilesUploadHandler):
     # directory by overriding this.
     upload_subdir = CUSTOM_GRAPHICS
     image_upload = True
+    invalid_type_key = "invalidImageType"
 
     async def post(self):
         auth_data = self.authenticate_user()
@@ -39,7 +40,7 @@ class APICraftyCustomizeUpload(ApiFilesUploadHandler):
             return self._finish_unauthorized(auth_data)
 
         # 2. Extract and validate headers/paths
-        if not self._parse_and_validate_request(accepted_types):
+        if not self._parse_and_validate_request(accepted_types, auth_data[4]["lang"]):
             return
         try:
             self._check_traversal()

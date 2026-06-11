@@ -21,6 +21,11 @@ class ApiFilesUploadHandler(BaseApiHandler):
     # for everything else a failed EXIF strip is merely logged.
     image_upload = False
 
+    # Translation key (in the "validators" section) explaining a rejected mime
+    # type. Subclasses accepting a narrow, describable set of files set this so
+    # the user reads prose instead of a raw mime type list.
+    invalid_type_key = None
+
     def get_lock(self, key: str) -> asyncio.Lock:
         """Get or create a lock for the given key."""
         if key not in self.upload_locks:
@@ -46,7 +51,9 @@ class ApiFilesUploadHandler(BaseApiHandler):
             },
         )
 
-    def _parse_and_validate_request(self, accepted_types: list) -> bool:
+    def _parse_and_validate_request(
+        self, accepted_types: list, lang: str = None
+    ) -> bool:
         """Parses headers and runs path traversal validations.
         Returns False if error response sent."""
         self.chunk_hash = self.request.headers.get("chunkHash", 0)
@@ -80,14 +87,17 @@ class ApiFilesUploadHandler(BaseApiHandler):
             len(accepted_types) > 0
             and self.file_helper.check_mime_types(self.filename) not in accepted_types
         ):  # If accepted types has nothing then we'll accept everything
+            message = f"Invalid File Type only accepts {accepted_types}"
+            if self.invalid_type_key:
+                message = self.helper.translation.translate(
+                    "validators", self.invalid_type_key, lang
+                )
             self.finish_json(
                 422,
                 {
                     "status": "error",
                     "error": "INVALID FILE TYPE",
-                    "data": {
-                        "message": f"Invalid File Type only accepts {accepted_types}"
-                    },
+                    "data": {"message": message},
                 },
             )
             return False
