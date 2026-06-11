@@ -149,17 +149,18 @@ async function uploadFile(type, file = null, path = null, file_num = 0, fileId =
     }
 
     if (errors.length > 0) {
-
         const errorMessage = errors.map(error => {
+            // Errors thrown here may carry a JSON-stringified response body or a
+            // plain string (e.g. a network/parse failure). Don't assume JSON.
             let rawString = typeof error === 'string' ? error : (error.message || '');
-
             if (rawString.startsWith("Error: ")) {
                 rawString = rawString.replace("Error: ", "").trim();
             }
-
-            const parsed = JSON.parse(rawString);
-
-            return parsed.error_data || 'Unknown error occurred';
+            try {
+                return JSON.parse(rawString).data.message || 'Unknown error occurred';
+            } catch {
+                return rawString || 'Unknown error occurred';
+            }
         }).join('<br>');
         console.log(errorMessage);
         bootbox.alert({

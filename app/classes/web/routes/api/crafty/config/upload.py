@@ -25,6 +25,7 @@ class APICraftyCustomizeUpload(ApiFilesUploadHandler):
     # Subclasses point the same superuser-only image upload flow at their own
     # directory by overriding this.
     upload_subdir = CUSTOM_GRAPHICS
+    image_upload = True
 
     async def post(self):
         auth_data = self.authenticate_user()
