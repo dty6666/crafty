@@ -192,6 +192,12 @@ config_json_schema = {
             "error": "typeInteger",
             "fill": True,
         },
+        "max_image_upload_size_mb": {
+            "type": "integer",
+            "minimum": 1,
+            "error": "typeInteger",
+            "fill": True,
+        },
     },
     "additionalProperties": False,
     "minProperties": 1,

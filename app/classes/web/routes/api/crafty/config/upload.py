@@ -1,7 +1,10 @@
+import logging
 import os
 from pathlib import Path
 
 from app.classes.web.routes.api.crafty.upload.index import ApiFilesUploadHandler
+
+logger = logging.getLogger(__name__)
 
 IMAGE_MIME_TYPES = [
     "image/bmp",
@@ -49,6 +52,30 @@ class APICraftyCustomizeUpload(ApiFilesUploadHandler):
         # 3. Check disk space
         file_size = int(self.request.headers.get("fileSize", 0))
         total_chunks = int(self.request.headers.get("totalChunks", 0))
+        # Enforce a configurable size cap on panel image uploads. The client
+        # declares the total size up front via the ``fileSize`` header, so an
+        # oversized image is rejected here before any bytes are written to disk.
+        max_image_mb = self.helper.get_setting("max_image_upload_size_mb", 5)
+        if file_size > max_image_mb * 1024 * 1024:
+            logger.error(
+                f"File upload failed. Filename: {self.filename}"
+                f" Error: IMAGE TOO LARGE ({file_size} bytes,"
+                f" limit {max_image_mb} MB)"
+            )
+            return self.finish_json(
+                413,
+                {
+                    "status": "error",
+                    "error": "IMAGE TOO LARGE",
+                    "data": {
+                        "message": self.helper.translation.translate(
+                            "validators",
+                            "imageTooLarge",
+                            auth_data[4]["lang"],
+                        ).format(max_image_mb)
+                    },
+                },
+            )
         if not self._has_enough_space(self.upload_dir, file_size):
             return self.finish_json(
                 507,
