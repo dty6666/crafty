@@ -240,7 +240,7 @@ class ApiUsersUserIndexHandler(BaseApiHandler):
             if field in data:
                 if str(user["user_id"]) == str(user_id) and not superuser:
                     return self.finish_json(
-                        400,
+                        403,
                         {
                             "status": "error",
                             "error": "INVALID_FIELD_MODIFY",
