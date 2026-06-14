@@ -60,7 +60,7 @@
                 aria-label="{{ translate('customLogin', 'uploadImage', data['lang']) }}">
           <i class="ph ph-cloud-arrow-up" aria-hidden="true"></i>
         </button>
-        <input type="file" id="{{ picker['id'] }}_file" accept="image/*" class="d-none">
+        <input type="file" id="{{ picker['id'] }}_file" accept="image/png,image/jpeg,image/gif,image/webp,image/bmp,image/tiff" class="d-none">
       </div>
       <small class="text-muted d-block mt-2">{{ translate('customLogin', 'recommendedSize', data['lang']) }} {{ picker['recommended'] }}</small>
       <div id="{{ picker['id'] }}_progress"></div>

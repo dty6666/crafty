@@ -267,13 +267,7 @@ class ApiFilesUploadHandler(BaseApiHandler):
 
         Returns False when the file isn't a decodable raster image, leaving it
         on disk untouched so the caller can decide whether that's an error.
-
-        SVGs are XML, not raster data: PIL can't open them and they carry no
-        EXIF, so they're reported as handled and left alone (sanitizing SVG
-        markup is a pending decision for the maintainers).
         """
-        if self.file_helper.check_mime_types(self.filename) == "image/svg+xml":
-            return True
         logger.debug("Stripping exif data from image")
         try:
             with Image.open(image_path) as image:
