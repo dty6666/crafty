@@ -688,6 +688,7 @@
         "runNow": "Run Now",
         "runNowTitle": "Run Task Now?",
         "confirmRunNow": "This will immediately execute this task's action. Are you sure?",
+        "cascadeChildren": "Also run chained (reaction) tasks",
         "taskQueued": "Task has been queued for execution."
     },
     "serverStats": {
