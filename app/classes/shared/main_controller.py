@@ -40,7 +40,6 @@ from app.classes.shared.import_helper import ImportHelpers
 from app.classes.big_bucket.bigbucket import BigBucket
 from app.classes.shared.websocket_manager import WebSocketManager
 
-
 logger = logging.getLogger(__name__)
 
 MODDED_TYPES = ["forge-installer", "neoforge-installer"]
@@ -447,6 +446,10 @@ class Controller:
         if data["create_type"] == "minecraft_java":
             if root_create_data["create_type"] == "download_jar":
                 server_file = f"{create_data['type']}.jar"
+                if create_data["type"] in MODDED_TYPES:  # Modded types need version
+                    # because that's how we create the execution command.
+                    # This needs to be changed in the future. Too messy.
+                    server_file = f"{create_data['type']}-{create_data['version']}.jar"
 
                 # Create an EULA file
                 if "agree_to_eula" in create_data:
@@ -613,7 +616,7 @@ class Controller:
                     )
                     server_obj.executable_update_url = url
                     self.servers.update_server(server_obj)
-                self.big_bucket.download_jar(
+                self.import_helper.download_threaded_exe(
                     create_data["category"],
                     create_data["type"],
                     create_data["version"],
@@ -642,7 +645,7 @@ class Controller:
         elif data["create_type"] == "minecraft_bedrock":
             if root_create_data["create_type"] == "download_exe":
                 ServersController.set_import(new_server_id)
-                self.import_helper.download_bedrock_server(
+                self.import_helper.download_threaded_bedrock_server(
                     new_server_path, new_server_id
                 )
             elif root_create_data["create_type"] == "import_server":
@@ -892,7 +895,7 @@ class Controller:
             server_type="minecraft-bedrock",
         )
         ServersController.set_import(new_id)
-        self.import_helper.download_bedrock_server(new_server_dir, new_id)
+        self.import_helper.download_threaded_bedrock_server(new_server_dir, new_id)
         return new_id
 
     # **********************************************************************************
@@ -962,7 +965,7 @@ class Controller:
                     )
 
             except Exception as e:
-                logger.error(f"Unable to create required server files due to :{e}")
+                logger.exception(f"Unable to create required server files due to :{e}")
                 return False
 
         # let's re-init all servers
@@ -996,7 +999,7 @@ class Controller:
                             )
                         )
                     except Exception as e:
-                        logger.error(
+                        logger.exception(
                             f"Unable to delete server files for server with ID: "
                             f"{server_id} with error logged: {e}"
                         )
@@ -1127,7 +1130,7 @@ class Controller:
                         new_local_server_path,
                     )
                 except FileExistsError as e:
-                    logger.error(f"Failed to move server with error: {e}")
+                    logger.exception(f"Failed to move server with error: {e}")
 
             server_obj = self.servers.get_server_obj(server.get("server_id"))
 
