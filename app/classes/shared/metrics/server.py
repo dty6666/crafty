@@ -65,7 +65,7 @@ class ServerMetrics:
             name="crafty_server_size",
             documentation="The size of the server directory in bytes",
             labelnames=["server_id", "server_name"],
-            registry=self.registry
+            registry=self.registry,
         )
 
     def _proxy(self, instance: ServerInstance):
