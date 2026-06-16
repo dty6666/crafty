@@ -2,6 +2,7 @@ import os
 import logging
 import time
 import json
+import datetime
 import pathlib
 import typing as t
 
@@ -607,9 +608,27 @@ class ServersController(metaclass=Singleton):
 
     @staticmethod
     def get_banned_players(server_id):
+        """Return the banned players for a server in a uniform shape.
+
+        Both the Minecraft and Hytale formats are normalised to a list of
+        dicts carrying ``name``, ``source``, ``reason`` and ``created`` keys so
+        downstream rendering (the banned-players table and the player-list
+        filtering) can treat them identically regardless of server type.
+        """
         srv = ServersController().get_server_instance_by_id(server_id)
         stats = srv.stats_helper.get_server_stats()
         server_path = stats["server_id"]["path"]
+        server_type = HelperServers.get_server_type_by_id(server_id)
+
+        match server_type:
+            case "hytale":
+                return ServersController._get_hytale_banned_players(server_path)
+            case _:
+                return ServersController._get_minecraft_banned_players(server_path)
+
+    @staticmethod
+    def _get_minecraft_banned_players(server_path):
+        """Read and return the entries from a Minecraft ``banned-players.json``."""
         path = os.path.join(server_path, "banned-players.json")
 
         try:
@@ -623,6 +642,76 @@ class ServersController(metaclass=Singleton):
             return {}
 
         return json.loads(content)
+
+    @staticmethod
+    def _get_hytale_banned_players(server_path):
+        """Read a Hytale ``bans.json`` and normalise it to the Minecraft shape.
+
+        Hytale records bans by UUID only, so the banned player's name is
+        resolved from its ``universe/players/<uuid>.json`` file (falling back to
+        the raw UUID), and the millisecond ``timestamp`` is converted to the
+        same datetime string the Minecraft path produces.
+        """
+        path = os.path.join(server_path, "bans.json")
+
+        try:
+            with open(
+                Helpers.get_os_understandable_path(path), encoding="utf-8"
+            ) as file:
+                content = file.read()
+                file.close()
+        except Exception as ex:
+            logger.exception(ex)
+            return {}
+
+        banned_players = []
+        for ban in json.loads(content):
+            target = ban.get("target", "")
+            source = ban.get("by", "")
+            # The all-zero UUID denotes a ban issued by the server/console.
+            if not source.strip("0-"):
+                source = "Server"
+            created = datetime.datetime.fromtimestamp(
+                ban.get("timestamp", 0) / 1000, tz=datetime.timezone.utc
+            ).strftime("%Y-%m-%d %H:%M:%S %z")
+            banned_players.append(
+                {
+                    "uuid": target,
+                    "name": ServersController._resolve_hytale_player_name(
+                        server_path, target
+                    ),
+                    "source": source,
+                    "reason": ban.get("reason", "None"),
+                    "created": created,
+                }
+            )
+
+        return banned_players
+
+    @staticmethod
+    def _resolve_hytale_player_name(server_path, player_uuid):
+        """Resolve a Hytale player UUID to its name via its universe profile.
+
+        Returns the raw UUID when the profile is missing or unreadable so the
+        caller always has a usable identifier to display.
+        """
+        if not player_uuid:
+            return player_uuid
+
+        path = os.path.join(server_path, "universe", "players", f"{player_uuid}.json")
+        try:
+            with open(
+                Helpers.get_os_understandable_path(path), encoding="utf-8"
+            ) as file:
+                components = json.loads(file.read()).get("Components", {})
+        except Exception:
+            return player_uuid
+
+        nameplate = components.get("Nameplate", {}).get("Text")
+        display_name = (
+            components.get("DisplayName", {}).get("DisplayName", {}).get("RawText")
+        )
+        return nameplate or display_name or player_uuid
 
     def check_for_old_logs(self):
         servers = HelperServers.get_all_defined_servers()
