@@ -925,7 +925,7 @@ class Helpers:
         log_path = str(log_path)
 
         # Check for magic chars, return early if none present
-        if not re.search(r'[*?[]', log_path):
+        if not re.search(r"[*?[]", log_path):
             return pathlib.Path(log_path)
 
         matches = glob.glob(log_path)
