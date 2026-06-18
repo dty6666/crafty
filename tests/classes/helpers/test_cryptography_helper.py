@@ -1,6 +1,11 @@
 import pytest
 
-from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str, str_to_b64
+from app.classes.helpers.cryptography_helper import (
+    CryptoHelper,
+    b64_to_str,
+    str_to_b64,
+    b64_to_bytes,
+)
 
 
 def test_blake2_hash_bytes_known_value() -> None:
@@ -43,15 +48,26 @@ def test_bytes_to_b64_known_value() -> None:
 
 
 def test_b64_to_bytes() -> None:
-    known_input: bytes = bytes.fromhex(
-        "69666a2bc393d582730e4db6974987707ba4c26211b78a174ab71b69bd446877"
+    """Test b64_to_bytes with known input."""
+    known_input: str = "aWZqK8OT1YJzDk22l0mHcHukwmIRt4oXSrcbab1EaHc="
+    known_output: bytes = bytes.fromhex(
+        "69666a2bc393d582730e4db6974987707ba4c26211b78a174ab71b69bd446877",
     )
-    known_output: str = "aWZqK8OT1YJzDk22l0mHcHukwmIRt4oXSrcbab1EaHc="
-    assert CryptoHelper.bytes_to_b64(known_input) == known_output
 
-    known_input_2: bytes = bytes.fromhex("1b5a3db0ca943f041a6010498bad753fa4e51893")
-    known_output_2: str = "G1o9sMqUPwQaYBBJi611P6TlGJM="
-    assert CryptoHelper.bytes_to_b64(known_input_2) == known_output_2
+    assert b64_to_bytes(known_input) == known_output
+
+    known_input: str = "G1o9sMqUPwQaYBBJi611P6TlGJM="
+    known_output: bytes = bytes.fromhex("1b5a3db0ca943f041a6010498bad753fa4e51893")
+
+    assert b64_to_bytes(known_input) == known_output
+
+
+def test_b64_to_bytes_raises() -> None:
+    """Test that b64_to_bytes correctly raises RuntimeError when input is not b64."""
+    bad_input = "UQZziEh2wSfE0Z6P?osCgYLfyfDA8UQur"
+
+    with pytest.raises(RuntimeError):
+        _ = b64_to_bytes(bad_input)
 
 
 def test_str_to_b64() -> None:
