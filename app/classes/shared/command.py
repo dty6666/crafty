@@ -42,26 +42,28 @@ class MainPrompt(cmd.Cmd):
         self.tasks_manager._main_graceful_exit()
         self.universal_exit()
 
-    def do_migrations(self, line):
-        if line == "up":
-            self.migration_manager.up()
-        elif line == "down":
-            self.migration_manager.down()
-        elif line == "done":
-            Console.info(self.migration_manager.done)
-        elif line == "todo":
-            Console.info(self.migration_manager.todo)
-        elif line == "diff":
-            Console.info(self.migration_manager.diff)
-        elif line == "info":
-            Console.info(f"Done: {self.migration_manager.done}")
-            Console.info(f"FS:   {self.migration_manager.todo}")
-            Console.info(f"Todo: {self.migration_manager.diff}")
-        elif line.startswith("add "):
-            migration_name = line[len("add ") :]
-            self.migration_manager.create(migration_name, False)
-        else:
-            Console.info("Unknown migration command")
+    def do_migrations(self, line: str) -> None:
+        match line:
+            case "up":
+                self.migration_manager.up()
+            case "down":
+                self.migration_manager.down()
+            case "done":
+                Console.info(self.migration_manager.done)
+            case "todo":
+                Console.info(self.migration_manager.todo)
+            case "diff":
+                Console.info(self.migration_manager.diff)
+            case "info":
+                Console.info(f"Done: {self.migration_manager.done}")
+                Console.info(f"FS:   {self.migration_manager.todo}")
+                Console.info(f"Todo: {self.migration_manager.diff}")
+            case _:
+                if line.startswith("add "):
+                    migration_name = line[len("add ") :]
+                    self.migration_manager.create(migration_name, False)
+                else:
+                    Console.info("Unknown migration command")
 
     def do_set_passwd(self, line):
         try:
