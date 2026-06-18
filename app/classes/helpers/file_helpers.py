@@ -20,7 +20,11 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import certifi
 from urllib3.util import SSLContext
 
-from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_bytes
+from app.classes.helpers.cryptography_helper import (
+    CryptoHelper,
+    b64_to_bytes,
+    bytes_to_b64,
+)
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.server_permissions import PermissionsServers
 from app.classes.shared.websocket_manager import WebSocketManager
@@ -1366,7 +1370,7 @@ class FileHelpers:
 
             # Write chunk to file manifest file.
             chunk_hash = CryptoHelper.blake2b_hash_bytes(chunk)
-            chunk_hash_as_b64 = CryptoHelper.bytes_to_b64(chunk_hash)
+            chunk_hash_as_b64 = bytes_to_b64(chunk_hash)
             file_manifest_file.write(chunk_hash_as_b64 + "\n")
 
             try:

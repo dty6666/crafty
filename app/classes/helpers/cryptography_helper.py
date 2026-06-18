@@ -63,6 +63,7 @@ class CryptoHelper:
             path_to_file: Path to file to hash.
 
         Returns: Digest of file.
+
         """
         blake2 = blake2b()
         try:
@@ -76,23 +77,24 @@ class CryptoHelper:
                     blake2.update(data)
         # Activity can raise FileNotFound, PermissionError, or OSError.
         except OSError as why:
-            raise RuntimeError(f"Error accessing file: {path_to_file}.") from why
+            err_msg = f"Error accessing file: {path_to_file}."
+            raise RuntimeError(err_msg) from why
         return blake2.digest()
 
-    @staticmethod
-    def bytes_to_b64(input_bytes: bytes) -> str:
-        """
-        Converts input bytes to base64 encoded string.
 
-        Args:
-            input_bytes: Input bytes for conversion.
+def bytes_to_b64(input_bytes: bytes) -> str:
+    """
+    Convert input bytes to base64 encoded string.
 
-        Returns: String of base64 encoded bytes.
+    Args:
+        input_bytes: Input bytes for conversion.
 
-        """
-        # base64.b64encode(input_bytes).decode("UTF-8") appends a trailing new line.
-        # That newline is getting pulled off of the string before returning it.
-        return base64.b64encode(input_bytes).decode("UTF-8").rstrip("\n")
+    Returns: String of base64 encoded bytes.
+
+    """
+    # base64.b64encode(input_bytes).decode("UTF-8") appends a trailing new line.
+    # That newline is getting pulled off of the string before returning it.
+    return base64.b64encode(input_bytes).decode("UTF-8").rstrip("\n")
 
 
 def b64_to_bytes(input_str: str) -> bytes:

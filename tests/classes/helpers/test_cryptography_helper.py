@@ -5,6 +5,7 @@ from app.classes.helpers.cryptography_helper import (
     b64_to_str,
     str_to_b64,
     b64_to_bytes,
+    bytes_to_b64,
 )
 
 
@@ -24,16 +25,11 @@ def test_blake2_hash_bytes_known_value() -> None:
 
 
 def test_bytes_to_b64_known_value() -> None:
-    """
-    Test bytes_to_b64 with known input and output values.
-
-    Returns:
-
-    """
+    """Test bytes_to_b64 with known input and output values."""
     # Test 1
     known_value: bytes = b"hello world"
     known_output: str = "aGVsbG8gd29ybGQ="
-    assert CryptoHelper.bytes_to_b64(known_value) == known_output
+    assert bytes_to_b64(known_value) == known_output
 
     # Test 2
     known_value_2: bytes = bytes.fromhex(
@@ -44,7 +40,7 @@ def test_bytes_to_b64_known_value() -> None:
         "yitighp+BptwSFCPHytpR8t9HhlgCNodQ8t7DBlxzni/xbt9LLN/wjz67FbIcFguv5kjcDhAXOyLFi"
         "bCB1bl3Q=="
     )
-    assert CryptoHelper.bytes_to_b64(known_value_2) == known_output_2
+    assert bytes_to_b64(known_value_2) == known_output_2
 
 
 def test_b64_to_bytes() -> None:
