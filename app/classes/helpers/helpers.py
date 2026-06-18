@@ -28,7 +28,6 @@ from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from packaging import version as pkg_version
 
-from app.classes.helpers.cryptography_helper import CryptoHelper
 from app.classes.shared.console import Console
 from app.classes.shared.installer import installer
 from app.classes.shared.null_writer import NullWriter
@@ -188,7 +187,6 @@ class Helpers:
         self.ignored_names = ["crafty_managed.txt"]
         self.crafty_starting = False
         self.minimum_password_length = 8
-        self.crypto_helper = CryptoHelper(self)
 
         self.theme_list = self.load_themes()
 

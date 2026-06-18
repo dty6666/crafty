@@ -2,16 +2,6 @@ import base64
 import binascii
 from hashlib import blake2b, sha256
 from pathlib import Path
-from typing import BinaryIO
-
-
-class CryptoHelper:
-    def __init__(self, helper):
-        self.helper = helper
-        self.test = "hello world"
-
-    def say_hello_world(self):
-        print(self.test)
 
 
 def calculate_buffer_hash(buffer: bytes | bytearray) -> str:
