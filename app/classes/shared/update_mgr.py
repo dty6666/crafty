@@ -5,6 +5,7 @@ from pathlib import Path
 
 import requests
 
+from app.classes.helpers.cryptography_helper import calculate_file_hash_sha256
 from app.classes.steamcmd.steamcmd import SteamCMD
 
 logger = logging.getLogger(__name__)
@@ -69,18 +70,16 @@ class UpdateManager:
             logger.critical(f"Failed to download bedrock executable for update \n{e}")
         return downloaded
 
-    def check_server_version(self, settings: dict):
+    def check_server_version(self, settings: dict) -> None:
         if not settings.get("update_watcher"):
             logger.debug("User has update watcher turned off. Killing out of function")
             self.update_available = False
-            return
-        current_hash = self.helper.crypto_helper.calculate_file_hash_sha256(
-            str(
-                Path(
-                    str(settings.get("path")),
-                    str(settings.get("executable")),
-                )
-            )
+            return None
+        current_hash = calculate_file_hash_sha256(
+            Path(
+                str(settings.get("path")),
+                str(settings.get("executable")),
+            ),
         )
         url_pattern = (
             r"^https:\/\/"
@@ -94,7 +93,8 @@ class UpdateManager:
                 str(settings.get("executable_update_url")),
             ):
                 response = requests.get(
-                    f"{settings.get('executable_update_url')}.sha256", timeout=1
+                    f"{settings.get('executable_update_url')}.sha256",
+                    timeout=1,
                 )
             else:
                 self.update_available = False
@@ -105,7 +105,8 @@ class UpdateManager:
         except TimeoutError as why:
             self.update_available = False
             return logger.exception(
-                "Could not capture remote URL hash with error %s", why
+                "Could not capture remote URL hash with error %s",
+                why,
             )
         remote_hash = None
         match response.status_code:
@@ -113,9 +114,10 @@ class UpdateManager:
                 remote_hash = response.text
             case 404:
                 self.update_available = False
-                return
+                return None
 
         if remote_hash != current_hash:  # Compare hashes
             self.update_available = True
         else:
             self.update_available = False
+        return None

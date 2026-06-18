@@ -23,22 +23,30 @@ class CryptoHelper:
         sha256_hash.update(buffer)
         return sha256_hash.hexdigest()
 
-    @staticmethod
-    def calculate_file_hash_sha256(file_path: str) -> str:
-        """
-        Takes one parameter of file path.
-        It will generate a SHA256 hash for the path and return it.
-        """
-        sha256_hash = sha256()
-        file_path_resolved = Path(file_path).resolve()
-        try:
-            with open(file_path_resolved, "rb") as f:
-                for byte_block in iter(lambda: f.read(4096), b""):
-                    sha256_hash.update(byte_block)
-            return sha256_hash.hexdigest()
-        except OSError:
-            # If file is not found we'll return an empty string
-            return ""
+
+def calculate_file_hash_sha256(file_path: Path) -> str:
+    """
+    Given a path to a file, return the hash of that file.
+
+    The location of the file is not checked. This must be checked at call site.
+
+    Args:
+        file_path: the Path of the file to hash.
+
+    Returns:
+        The hex hash of the file. If there is an error the return is empty.
+
+    """
+    sha256_hash = sha256()
+    file_path_resolved = Path(file_path).resolve()
+    try:
+        with file_path_resolved.open("rb") as f:
+            for byte_block in iter(lambda: f.read(4096), b""):
+                sha256_hash.update(byte_block)
+        return sha256_hash.hexdigest()
+    except OSError:
+        # If file is not found we'll return an empty string
+        return ""
 
 
 def blake2b_hash_bytes(bytes_to_hash: bytes) -> bytes:
