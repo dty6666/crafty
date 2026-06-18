@@ -133,19 +133,22 @@ class CryptoHelper:
         """
         return base64.b64encode(input_str.encode("UTF-8")).decode("UTF-8").rstrip("\n")
 
-    @staticmethod
-    def b64_to_str(input_b64: str) -> str:
-        """
-        Converts b64 encoded string to string. Can raise RuntimeError if code cannot be
-        decoded.
 
-        Args:
-            input_b64: Base64 encoded string.
+def b64_to_str(input_b64: str) -> str:
+    """
+    Convert b64 encoded string to string.
 
-        Returns: Decoded string from b64.
+    Args:
+        input_b64: Base64 encoded string.
 
-        """
-        try:
-            return base64.b64decode(input_b64).decode("UTF-8")
-        except (RuntimeError, UnicodeError, binascii.Error) as why:
-            raise RuntimeError(f"Unable to decode {input_b64} to b64.") from why
+    Returns: Decoded string from b64.
+
+    Raises:
+        RuntimeError if the code cannot be decoded.
+
+    """
+    try:
+        return base64.b64decode(input_b64).decode("UTF-8")
+    except (RuntimeError, UnicodeError, binascii.Error) as why:
+        err_msg = f"Unable to decode {input_b64} to b64."
+        raise RuntimeError(err_msg) from why

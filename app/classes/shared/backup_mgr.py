@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from tzlocal import get_localzone
 
-from app.classes.helpers.cryptography_helper import CryptoHelper
+from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str
 from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.management import HelpersManagement
@@ -624,7 +624,7 @@ class BackupManager:
             file_hash: bytes = CryptoHelper.b64_to_bytes(hash_and_local_path[0])
             recovered_file_path: Path = Path(
                 destination_path,
-                CryptoHelper.b64_to_str(input_b64=hash_and_local_path[1]),
+                b64_to_str(input_b64=hash_and_local_path[1]),
             ).resolve()
 
             # Recover file
