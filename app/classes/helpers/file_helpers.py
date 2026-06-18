@@ -21,8 +21,8 @@ import certifi
 from urllib3.util import SSLContext
 
 from app.classes.helpers.cryptography_helper import (
-    CryptoHelper,
     b64_to_bytes,
+    blake2b_hash_bytes,
     bytes_to_b64,
 )
 from app.classes.helpers.helpers import Helpers
@@ -1369,7 +1369,7 @@ class FileHelpers:
                 return
 
             # Write chunk to file manifest file.
-            chunk_hash = CryptoHelper.blake2b_hash_bytes(chunk)
+            chunk_hash = blake2b_hash_bytes(chunk)
             chunk_hash_as_b64 = bytes_to_b64(chunk_hash)
             file_manifest_file.write(chunk_hash_as_b64 + "\n")
 

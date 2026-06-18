@@ -40,19 +40,20 @@ class CryptoHelper:
             # If file is not found we'll return an empty string
             return ""
 
-    @staticmethod
-    def blake2b_hash_bytes(bytes_to_hash: bytes) -> bytes:
-        """
-        Hashes given bytes with blake2b hash function, returns digest as bytes.
 
-        Args:
-            bytes_to_hash: Bytes to be hashed.
+def blake2b_hash_bytes(bytes_to_hash: bytes) -> bytes:
+    """
+    Hashes given bytes with blake2b hash function, returns digest as bytes.
 
-        Returns: Digest of bytes hashed
-        """
-        blake2 = blake2b()
-        blake2.update(bytes_to_hash)
-        return blake2.digest()
+    Args:
+        bytes_to_hash: Bytes to be hashed.
+
+    Returns: Digest of bytes hashed
+
+    """
+    blake2 = blake2b()
+    blake2.update(bytes_to_hash)
+    return blake2.digest()
 
 
 def blake2_hash_file(path_to_file: Path) -> bytes:

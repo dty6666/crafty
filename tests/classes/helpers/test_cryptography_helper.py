@@ -1,27 +1,22 @@
 import pytest
 
 from app.classes.helpers.cryptography_helper import (
-    CryptoHelper,
-    b64_to_str,
-    str_to_b64,
     b64_to_bytes,
+    b64_to_str,
+    blake2b_hash_bytes,
     bytes_to_b64,
+    str_to_b64,
 )
 
 
 def test_blake2_hash_bytes_known_value() -> None:
-    """
-    Test blake2_hash_bytes_known_value with known input and output values.
-
-    Returns:
-
-    """
+    """Test blake2_hash_bytes_known_value with known input and output values."""
     known_input: bytes = b"hello world"
     known_output: bytes = bytes.fromhex(
         "021ced8799296ceca557832ab941a50b4a11f83478cf141f51f933f653ab9fbcc05a037cddbed0"
         "6e309bf334942c4e58cdf1a46e237911ccd7fcf9787cbc7fd0"
     )
-    assert CryptoHelper.blake2b_hash_bytes(known_input) == known_output
+    assert blake2b_hash_bytes(known_input) == known_output
 
 
 def test_bytes_to_b64_known_value() -> None:
