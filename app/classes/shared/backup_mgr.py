@@ -13,11 +13,11 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from tzlocal import get_localzone
 
 from app.classes.helpers.cryptography_helper import (
-    CryptoHelper,
-    b64_to_str,
-    str_to_b64,
     b64_to_bytes,
+    b64_to_str,
+    blake2_hash_file,
     bytes_to_b64,
+    str_to_b64,
 )
 from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.helpers.helpers import Helpers
@@ -496,7 +496,7 @@ class BackupManager:
         # Iterate over source files and save into backup repository.
         for file in list_of_files:
             try:
-                file_hash = CryptoHelper.blake2_hash_file(file)
+                file_hash = blake2_hash_file(file)
                 self.file_helper.save_file(
                     file, backup_repository_path, file_hash, use_compression
                 )

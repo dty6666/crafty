@@ -54,32 +54,32 @@ class CryptoHelper:
         blake2.update(bytes_to_hash)
         return blake2.digest()
 
-    @staticmethod
-    def blake2_hash_file(path_to_file: Path) -> bytes:
-        """
-        Hashes given file at path with blake2b hash function, returns digest as bytes.
 
-        Args:
-            path_to_file: Path to file to hash.
+def blake2_hash_file(path_to_file: Path) -> bytes:
+    """
+    Hashes given file at path with blake2b hash function, returns digest as bytes.
 
-        Returns: Digest of file.
+    Args:
+        path_to_file: Path to file to hash.
 
-        """
-        blake2 = blake2b()
-        try:
-            with path_to_file.open("rb") as file_to_hash:
-                while True:
-                    # Reads file 20kb at a time.
-                    data = file_to_hash.read(20_000)
-                    # Stops reading if at end of file.
-                    if not data:
-                        break
-                    blake2.update(data)
-        # Activity can raise FileNotFound, PermissionError, or OSError.
-        except OSError as why:
-            err_msg = f"Error accessing file: {path_to_file}."
-            raise RuntimeError(err_msg) from why
-        return blake2.digest()
+    Returns: Digest of file.
+
+    """
+    blake2 = blake2b()
+    try:
+        with path_to_file.open("rb") as file_to_hash:
+            while True:
+                # Reads file 20kb at a time.
+                data = file_to_hash.read(20_000)
+                # Stops reading if at end of file.
+                if not data:
+                    break
+                blake2.update(data)
+    # Activity can raise FileNotFound, PermissionError, or OSError.
+    except OSError as why:
+        err_msg = f"Error accessing file: {path_to_file}."
+        raise RuntimeError(err_msg) from why
+    return blake2.digest()
 
 
 def bytes_to_b64(input_bytes: bytes) -> str:
