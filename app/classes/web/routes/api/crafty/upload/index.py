@@ -8,7 +8,10 @@ from pathlib import Path
 import anyio
 from PIL import Image
 
-from app.classes.helpers.cryptography_helper import calculate_file_hash_sha256
+from app.classes.helpers.cryptography_helper import (
+    calculate_buffer_hash,
+    calculate_file_hash_sha256,
+)
 from app.classes.models.server_permissions import EnumPermissionsServer
 from app.classes.web.base_api_handler import BaseApiHandler
 from app.classes.web.websocket_handler import WebSocketManager
@@ -278,9 +281,7 @@ class ApiFilesUploadHandler(BaseApiHandler):
             )
 
         # Calculate the hash of the buffer and compare it against the expected hash
-        calculated_hash = self.helper.crypto_helper.calculate_buffer_hash(
-            self.request.body
-        )
+        calculated_hash = calculate_buffer_hash(self.request.body)
         if str(self.chunk_hash) != str(calculated_hash):
             logger.error(
                 f"File upload failed. Filename: {self.filename}"

@@ -13,15 +13,21 @@ class CryptoHelper:
     def say_hello_world(self):
         print(self.test)
 
-    @staticmethod
-    def calculate_buffer_hash(buffer: BinaryIO) -> str:
-        """
-        Takes one argument of a stream buffer. Will return a
-        sha256 hash of the buffer
-        """
-        sha256_hash = sha256()
-        sha256_hash.update(buffer)
-        return sha256_hash.hexdigest()
+
+def calculate_buffer_hash(buffer: bytes | bytearray) -> str:
+    """
+    Calculate sha256 hash of input bytes like object.
+
+    Args:
+        buffer: A bytes-like object to get the sha256 hash of.
+
+    Returns:
+        Hex encoded string hash of bytes.
+
+    """
+    sha256_hash = sha256()
+    sha256_hash.update(buffer)
+    return sha256_hash.hexdigest()
 
 
 def calculate_file_hash_sha256(file_path: Path) -> str:
