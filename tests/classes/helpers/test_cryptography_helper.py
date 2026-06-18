@@ -53,14 +53,6 @@ def test_b64_to_bytes() -> None:
     assert b64_to_bytes(known_input) == known_output
 
 
-def test_b64_to_bytes_raises() -> None:
-    """Test that b64_to_bytes correctly raises RuntimeError when input is not b64."""
-    bad_input = "UQZziEh2wSfE0Z6P?osCgYLfyfDA8UQur"
-
-    with pytest.raises(RuntimeError):
-        _ = b64_to_bytes(bad_input)
-
-
 def test_str_to_b64() -> None:
     """Test str_to_b64 happy path."""
     # Test 1

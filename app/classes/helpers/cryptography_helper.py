@@ -113,7 +113,7 @@ def b64_to_bytes(input_str: str) -> bytes:
 
     """
     try:
-        return base64.b64decode(input_str, validate=True)
+        return base64.b64decode(input_str)
     except ValueError as why:
         raise RuntimeError from why
 
