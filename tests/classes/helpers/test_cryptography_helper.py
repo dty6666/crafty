@@ -1,6 +1,6 @@
 import pytest
 
-from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str
+from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str, str_to_b64
 
 
 def test_blake2_hash_bytes_known_value() -> None:
@@ -54,34 +54,16 @@ def test_b64_to_bytes() -> None:
     assert CryptoHelper.bytes_to_b64(known_input_2) == known_output_2
 
 
-def test_bytes_to_hex_known_value() -> None:
-    """
-    Test bytes_to_hex with known input and output values.
-
-    Returns:
-
-    """
-    # Test 1
-    known_value_1: bytes = b"hello world"
-    known_output_1: str = "68656c6c6f20776f726c64"
-    assert CryptoHelper.bytes_to_hex(known_value_1) == known_output_1
-
-    # Test 2
-    known_value_2: bytes = b"boatisthebest"
-    known_output_2: str = "626f6174697374686562657374"
-    assert CryptoHelper.bytes_to_hex(known_value_2) == known_output_2
-
-
 def test_str_to_b64() -> None:
     """Test str_to_b64 happy path."""
     # Test 1
     known_value_1: str = "Hello World"
     known_output_1: str = "SGVsbG8gV29ybGQ="
-    assert CryptoHelper.str_to_b64(known_value_1) == known_output_1
+    assert str_to_b64(known_value_1) == known_output_1
 
     known_value_2: str = "I love Crafty! Yee haw!"
     known_output_2: str = "SSBsb3ZlIENyYWZ0eSEgWWVlIGhhdyE="
-    assert CryptoHelper.str_to_b64(known_value_2) == known_output_2
+    assert str_to_b64(known_value_2) == known_output_2
 
 
 def test_b64_to_str() -> None:

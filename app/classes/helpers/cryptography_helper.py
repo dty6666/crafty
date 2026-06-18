@@ -107,31 +107,18 @@ class CryptoHelper:
         """
         return base64.b64decode(input_str)
 
-    @staticmethod
-    def bytes_to_hex(input_bytes: bytes) -> str:
-        """
-        Converts input bytes to hex encoded string.
 
-        Args:
-            input_bytes: Bytes to be encoded as hex string.
+def str_to_b64(input_str: str) -> str:
+    """
+    Given source string, converts to base64 encoded string.
 
-        Returns: Bytes encoded as hex string.
+    Args:
+        input_str: String to convert.
 
-        """
-        return input_bytes.hex()
+    Returns: b64 encoded string.
 
-    @staticmethod
-    def str_to_b64(input_str: str) -> str:
-        """
-        Given source string, converts to base64 encoded string.
-
-        Args:
-            input_str: String to convert.
-
-        Returns: b64 encoded string.
-
-        """
-        return base64.b64encode(input_str.encode("UTF-8")).decode("UTF-8").rstrip("\n")
+    """
+    return base64.b64encode(input_str.encode("UTF-8")).decode("UTF-8").rstrip("\n")
 
 
 def b64_to_str(input_b64: str) -> str:

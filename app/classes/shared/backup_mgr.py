@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from tzlocal import get_localzone
 
-from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str
+from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str, str_to_b64
 from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.management import HelpersManagement
@@ -507,7 +507,7 @@ class BackupManager:
             # Write saved file into manifest.
             manifest_file.write(
                 f"{CryptoHelper.bytes_to_b64(file_hash)}:"
-                f"{CryptoHelper.str_to_b64(file_local_path)}\n"
+                f"{str_to_b64(file_local_path)}\n"
             )
 
         manifest_file.close()
