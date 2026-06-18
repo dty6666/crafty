@@ -1,3 +1,4 @@
+import base64
 import datetime
 import logging
 import mimetypes
@@ -19,7 +20,7 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import certifi
 from urllib3.util import SSLContext
 
-from app.classes.helpers.cryptography_helper import CryptoHelper
+from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_bytes
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.server_permissions import PermissionsServers
 from app.classes.shared.websocket_manager import WebSocketManager
@@ -1205,7 +1206,7 @@ class FileHelpers:
 
             for line in manifest_file:
                 # Add hash to keep to output set.
-                files_to_keep.add(CryptoHelper.b64_to_bytes(line.split(":")[0]))
+                files_to_keep.add(b64_to_bytes(line.split(":")[0]))
 
             # Close this file.
             manifest_file.close()
@@ -1259,7 +1260,7 @@ class FileHelpers:
         output: set[bytes] = set()
 
         for line in file_manifest_file:
-            output.add(CryptoHelper.b64_to_bytes(line))
+            output.add(b64_to_bytes(line))
 
         return list(output)
 
@@ -1487,7 +1488,7 @@ class FileHelpers:
 
         # Iterate over file manifest and restore file.
         for line in source_file_manifest:
-            chunk_hash: bytes = CryptoHelper.b64_to_bytes(line)
+            chunk_hash: bytes = b64_to_bytes(line)
             try:
                 target_file.write(self.read_chunk(chunk_hash, backup_repo_path))
             except RuntimeError as why:

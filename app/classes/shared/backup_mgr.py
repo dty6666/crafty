@@ -12,7 +12,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from tzlocal import get_localzone
 
-from app.classes.helpers.cryptography_helper import CryptoHelper, b64_to_str, str_to_b64
+from app.classes.helpers.cryptography_helper import (
+    CryptoHelper,
+    b64_to_str,
+    str_to_b64,
+    b64_to_bytes,
+)
 from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.management import HelpersManagement
@@ -621,7 +626,7 @@ class BackupManager:
         # Begin restoring files from manifest.
         for file_hash_and_path in backup_manifest_file:
             hash_and_local_path: list[str] = file_hash_and_path.split(":")
-            file_hash: bytes = CryptoHelper.b64_to_bytes(hash_and_local_path[0])
+            file_hash: bytes = b64_to_bytes(hash_and_local_path[0])
             recovered_file_path: Path = Path(
                 destination_path,
                 b64_to_str(input_b64=hash_and_local_path[1]),

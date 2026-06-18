@@ -94,18 +94,21 @@ class CryptoHelper:
         # That newline is getting pulled off of the string before returning it.
         return base64.b64encode(input_bytes).decode("UTF-8").rstrip("\n")
 
-    @staticmethod
-    def b64_to_bytes(input_str: str) -> bytes:
-        """
-        Converts base64 encoded string to bytes.
 
-        Args:
-            input_str: Base64 bytes encodes as a string.
+def b64_to_bytes(input_str: str) -> bytes:
+    """
+    Convert base64 encoded string to bytes.
 
-        Returns: Bytes from base64 encoded string.
+    Args:
+        input_str: Base64 bytes encodes as a string.
 
-        """
-        return base64.b64decode(input_str)
+    Returns: Bytes from base64 encoded string.
+
+    """
+    try:
+        return base64.b64decode(input_str, validate=True)
+    except ValueError as why:
+        raise RuntimeError from why
 
 
 def str_to_b64(input_str: str) -> str:
