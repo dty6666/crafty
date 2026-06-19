@@ -29,72 +29,73 @@ class ApiJsonSchemaListHandler(BaseApiHandler):
 
 class ApiJsonSchemaHandler(BaseApiHandler):
     def get(self, schema_name: str):
-        if schema_name == "login":
-            self.finish_json(
-                200,
-                {"status": "ok", "data": login_schema},
-            )
-        elif schema_name == "modify_role":
-            self.finish_json(
-                200,
-                {"status": "ok", "data": modify_role_schema},
-            )
-        elif schema_name == "create_role":
-            self.finish_json(
-                200,
-                {"status": "ok", "data": create_role_schema},
-            )
-        elif schema_name == "server_patch":
-            self.finish_json(200, {"status": "ok", "data": server_patch_schema})
-        elif schema_name == "new_server":
-            self.finish_json(
-                200,
-                {"status": "ok", "data": new_server_schema},
-            )
-        elif schema_name == "user_patch":
-            self.finish_json(
-                200,
-                {
-                    "status": "ok",
-                    "data": {
-                        "type": "object",
-                        "properties": {
-                            **self.controller.users.user_jsonschema_props,
+        match schema_name:
+            case "login":
+                self.finish_json(
+                    200,
+                    {"status": "ok", "data": login_schema},
+                )
+            case "modify_role":
+                self.finish_json(
+                    200,
+                    {"status": "ok", "data": modify_role_schema},
+                )
+            case "create_role":
+                self.finish_json(
+                    200,
+                    {"status": "ok", "data": create_role_schema},
+                )
+            case "server_patch":
+                self.finish_json(200, {"status": "ok", "data": server_patch_schema})
+            case "new_server":
+                self.finish_json(
+                    200,
+                    {"status": "ok", "data": new_server_schema},
+                )
+            case "user_patch":
+                self.finish_json(
+                    200,
+                    {
+                        "status": "ok",
+                        "data": {
+                            "type": "object",
+                            "properties": {
+                                **self.controller.users.user_jsonschema_props,
+                            },
+                            "additionalProperties": False,
+                            "minProperties": 1,
                         },
-                        "additionalProperties": False,
-                        "minProperties": 1,
                     },
-                },
-            )
-        elif schema_name == "new_user":
-            self.finish_json(
-                200,
-                {
-                    "status": "ok",
-                    "data": {
-                        "type": "object",
-                        "properties": {
-                            **self.controller.users.user_jsonschema_props,
+                )
+            case "new_user":
+                self.finish_json(
+                    200,
+                    {
+                        "status": "ok",
+                        "data": {
+                            "type": "object",
+                            "properties": {
+                                **self.controller.users.user_jsonschema_props,
+                            },
+                            "required": ["username", "password"],
+                            "additionalProperties": False,
                         },
-                        "required": ["username", "password"],
-                        "additionalProperties": False,
                     },
-                },
-            )
-        elif schema_name == "task_patch":
-            self.finish_json(
-                200,
-                {"status": "ok", "data": task_patch_schema},
-            )
-        else:
-            self.finish_json(
-                404,
-                {
-                    "status": "error",
-                    "error": "UNKNOWN_JSON_SCHEMA",
-                    "info": (
-                        f"Unknown JSON schema: {schema_name}."
-                        f" Here's a list of all the valid schema names: {SCHEMA_LIST}"
-                    ),
-                },
-            )
+                )
+            case "task_patch":
+                self.finish_json(
+                    200,
+                    {"status": "ok", "data": task_patch_schema},
+                )
+            case _:
+                self.finish_json(
+                    404,
+                    {
+                        "status": "error",
+                        "error": "UNKNOWN_JSON_SCHEMA",
+                        "info": (
+                            f"Unknown JSON schema: {schema_name}."
+                            f" Here's a list of all the valid schema names: {SCHEMA_LIST}"
+                        ),
+                    },
+                )
