@@ -1735,12 +1735,11 @@ class PanelHandler(BaseHandler):
                 if (
                     EnumPermissionsCrafty.USER_CONFIG
                     not in exec_user_crafty_permissions
-                ):
-                    if str(user_id) != str(exec_user["user_id"]):
-                        self.redirect(
-                            "/panel/error?error=Unauthorized access: not a user editor"
-                        )
-                        return
+                ) and (str(user_id) != str(exec_user["user_id"])):
+                    self.redirect(
+                        "/panel/error?error=Unauthorized access: not a user editor"
+                    )
+                    return
                 if (
                     (
                         self.controller.users.get_user_by_id(user_id)["manager"]
