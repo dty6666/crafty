@@ -46,6 +46,8 @@ SCHEDULE_AUTH_ERROR_URL = "/panel/error?error=Unauthorized access To Schedules"
 
 HUMANIZED_INDEX_FILE = "humanized_index.json"
 
+HIDDEN_PASSWORD_ASTERISK = "********"
+
 
 class PanelHandler(BaseHandler):
     def get_user_roles(self) -> t.Dict[str, list]:
@@ -1019,7 +1021,7 @@ class PanelHandler(BaseHandler):
 
                 for user in page_data["users"]:
                     if user.user_id != exec_user["user_id"]:
-                        user.api_token = "********"
+                        user.api_token = HIDDEN_PASSWORD_ASTERISK
                 if superuser:
                     for user in self.controller.users.get_all_users():
                         if user.superuser:
@@ -1096,7 +1098,7 @@ class PanelHandler(BaseHandler):
 
                 for user in page_data["users"]:
                     if user.user_id != exec_user["user_id"]:
-                        user.api_token = "********"
+                        user.api_token = HIDDEN_PASSWORD_ASTERISK
                 if superuser:
                     for user in self.controller.users.get_all_users():
                         if user.superuser:
@@ -1757,7 +1759,7 @@ class PanelHandler(BaseHandler):
                     page_data["servers_all"] = []
 
                 if exec_user["user_id"] != page_data["user"]["user_id"]:
-                    page_data["user"]["api_token"] = "********"
+                    page_data["user"]["api_token"] = HIDDEN_PASSWORD_ASTERISK
 
                 if exec_user["email"] == "default@example.com":
                     page_data["user"]["email"] = ""
