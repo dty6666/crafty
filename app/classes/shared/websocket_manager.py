@@ -216,8 +216,20 @@ class WebSocketManager(metaclass=Singleton):
                 )
 
     def disconnect_all(self):
-        """Close every connected WebSocket client."""
+        """Close every connected WebSocket client.
+
+        Safe to call from any thread — schedules the close callbacks on the
+        tornado IOLoop so we don't hit 'no current event loop' errors when
+        called from the main/signal-handler thread.
+        """
         Console.info("Disconnecting WebSocket clients")
-        for client in self.clients:
-            client.close()
+        try:
+            from tornado.ioloop import IOLoop
+
+            loop = IOLoop.current()
+            for client in list(self.clients):
+                # call_soon_threadsafe schedules work on the event loop thread
+                loop.asyncio_loop.call_soon_threadsafe(client.close)
+        except Exception as e:
+            logger.warning("Error while disconnecting WebSocket clients: %s", e)
         Console.info("Disconnected WebSocket clients")

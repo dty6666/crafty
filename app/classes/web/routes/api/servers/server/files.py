@@ -1,8 +1,10 @@
+import asyncio
 import os
 import logging
 import json
 import html
 import threading
+import time
 from shutil import Error as shutilError
 from datetime import datetime
 from pathlib import Path, PurePath
@@ -16,6 +18,33 @@ from app.classes.web.base_api_handler import BaseApiHandler
 
 logger = logging.getLogger(__name__)
 HUMAN_TIME_FORMAT = "%Y/%m/%d %H:%M"
+
+# Cache for directory sizes: { abs_path: (size_bytes, monotonic_time, dir_mtime) }
+# TTL = 60 seconds — fallback expiry for dirs whose mtime we can't read.
+# Primary invalidation: if the directory's mtime changed, recalculate immediately.
+_DIR_SIZE_CACHE: dict = {}
+_DIR_SIZE_CACHE_TTL = 60
+
+
+def _invalidate_dir_cache(*paths: str) -> None:
+    """Remove entries from the dir-size cache for the given paths and their parents.
+
+    Call this after any operation that changes directory contents:
+    create, delete, rename, move, copy, unzip.
+
+    Args:
+        *paths: Absolute paths of files/dirs that were created, deleted or moved.
+    """
+    to_remove = set()
+    for p in paths:
+        resolved = str(Path(p).resolve())
+        to_remove.add(resolved)
+        # Parent dir size changes too
+        parent = str(Path(resolved).parent)
+        to_remove.add(parent)
+    for key in to_remove:
+        _DIR_SIZE_CACHE.pop(key, None)
+
 
 files_get_schema = {
     "type": "object",
@@ -352,6 +381,10 @@ class ApiServersServerFilesIndexHandler(BaseApiHandler):
                             }
                 else:
                     if os.path.isdir(raw_path):
+                        try:
+                            dir_size = FileHelpers.get_dir_size(str(raw_path))
+                        except OSError:
+                            dir_size = 0
                         return_json[filename] = {
                             "path": str(
                                 PurePath.relative_to(
@@ -362,6 +395,7 @@ class ApiServersServerFilesIndexHandler(BaseApiHandler):
                             "excluded": False,
                             "permissions": permissions,
                             "modified": modified_time.strftime(HUMAN_TIME_FORMAT),
+                            "size": Helpers.human_readable_file_size(dir_size),
                         }
                     else:
                         try:
@@ -456,6 +490,7 @@ class ApiServersServerFilesIndexHandler(BaseApiHandler):
                 proc = FileHelpers.del_dirs(filename)
             else:
                 proc = FileHelpers.del_file(filename)
+            _invalidate_dir_cache(filename)
             self.controller.management.add_to_audit_log(
                 auth_data[4]["user_id"],
                 f"Deleted item {item['filename']}",
@@ -634,6 +669,7 @@ class ApiServersServerFilesIndexHandler(BaseApiHandler):
         # Open the file in write mode and store the content in file_object
         with open(file_path, "w", encoding="utf-8") as file_object:
             file_object.write(file_contents)
+        _invalidate_dir_cache(file_path)
 
         # Update file details
         modified_epoch = Path(data["path"]).stat().st_mtime
@@ -763,6 +799,7 @@ class ApiServersServerFilesCreateHandler(BaseApiHandler):
             self.finish_json(
                 500, {"status": "error", "error": "OSERROR", "error_data": str(why)}
             )
+        _invalidate_dir_cache(path, new_item_path)
         self.controller.management.add_to_audit_log(
             auth_data[4]["user_id"],
             f"Renamed item {data['path']} to {new_item_name}",
@@ -868,6 +905,7 @@ class ApiServersServerFilesCreateHandler(BaseApiHandler):
             # Create the file by opening it
             with open(path, "w", encoding="utf-8") as file_object:
                 file_object.close()
+        _invalidate_dir_cache(path)
         self.controller.management.add_to_audit_log(
             auth_data[4]["user_id"],
             f"Created item {path}",
@@ -1064,7 +1102,7 @@ class ApiServersServerFileDownload(BaseApiHandler):
             )
         try:
             if not Helpers.validate_traversal(
-                self.controller.servers.get_server_data_by_id(server_id)["path"],
+                server_path,
                 file_path,
             ):
                 return self.finish_json(
@@ -1103,7 +1141,7 @@ class ApiServersServerFileDownload(BaseApiHandler):
                 self.controller.project_root,
                 "temp",
                 str(auth_data[4]["user_id"]),
-                file_path.name,
+                file_path.name + ".zip",
             )
             archive_path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -1122,8 +1160,13 @@ class ApiServersServerFileDownload(BaseApiHandler):
                         "error_data": "System Does Not Have enough space for download",
                     },
                 )
-            self.file_helper.make_archive(archive_path, file_path)
-            download_path = archive_path.with_suffix(".zip")
+            # Run the blocking zip operation in a thread pool so we don't block
+            # the tornado event loop while archiving large directories.
+            loop = asyncio.get_event_loop()
+            await loop.run_in_executor(
+                None, self.file_helper.make_archive, archive_path, file_path
+            )
+            download_path = archive_path
 
         self.controller.management.add_to_audit_log(
             auth_data[4]["user_id"],
@@ -1248,6 +1291,7 @@ class ApiServersServerFilesOperationHandler(BaseApiHandler):
                 return self.finish_json(
                     500, {"status": "error", "error": "OSERROR", "error_data": str(why)}
                 )
+            _invalidate_dir_cache(str(source_path), str(target_path))
             self.controller.management.add_to_audit_log(
                 auth_data[4]["user_id"],
                 f"{operation} item from {source_path} to {target_path}.",
@@ -1255,3 +1299,135 @@ class ApiServersServerFilesOperationHandler(BaseApiHandler):
                 self.get_remote_ip(),
             )
         return self.finish_json(200, {"status": "ok"})
+
+
+class ApiServersServerDirSizeHandler(BaseApiHandler):
+    """Asynchronously calculates the size of one or more directories.
+
+    Designed for lazy-loading: the file listing endpoint returns immediately
+    without sizes for directories, and the frontend calls this endpoint in the
+    background to fill in the size column without blocking the UI or the
+    tornado event loop.
+
+    Results are cached in-process for _DIR_SIZE_CACHE_TTL seconds so that
+    rapid navigation or refresh doesn't hammer the disk.
+
+    POST /api/v2/servers/{server_id}/files/dir_size
+    Body: { "paths": ["relative/or/absolute/path", ...] }
+    Response: { "status": "ok", "data": { "<path>": "42.5 MB", ... } }
+    """
+
+    async def post(self, server_id: str):
+        auth_data = self.authenticate_user()
+        if not auth_data:
+            return
+
+        if server_id not in [str(x["server_id"]) for x in auth_data[0]]:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "NOT_AUTHORIZED",
+                    "error_data": self.helper.translation.translate(
+                        "validators", "insufficientPerms", auth_data[4]["lang"]
+                    ),
+                },
+            )
+
+        mask = self.controller.server_perms.get_lowest_api_perm_mask(
+            self.controller.server_perms.get_user_permissions_mask(
+                auth_data[4]["user_id"], server_id
+            ),
+            auth_data[5],
+        )
+        server_permissions = self.controller.server_perms.get_permissions(mask)
+        if EnumPermissionsServer.FILES not in server_permissions:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "NOT_AUTHORIZED",
+                    "error_data": self.helper.translation.translate(
+                        "validators", "insufficientPerms", auth_data[4]["lang"]
+                    ),
+                },
+            )
+
+        try:
+            data = json.loads(self.request.body)
+        except json.decoder.JSONDecodeError as e:
+            return self.finish_json(
+                400, {"status": "error", "error": "INVALID_JSON", "error_data": str(e)}
+            )
+
+        paths = data.get("paths")
+        if not isinstance(paths, list) or not paths:
+            return self.finish_json(
+                400,
+                {
+                    "status": "error",
+                    "error": "INVALID_JSON",
+                    "error_data": "'paths' must be a non-empty list",
+                },
+            )
+
+        server_path = self.controller.servers.get_server_data_by_id(server_id)["path"]
+        loop = asyncio.get_event_loop()
+
+        # --- Validate all paths first (sync, cheap) ----------------------------
+        valid = {}  # rel_path -> abs_path
+        for rel_path in paths:
+            abs_path = str(
+                Path(
+                    self.file_helper.get_absolute_path(server_path, rel_path)
+                ).resolve()
+            )
+            try:
+                if not Helpers.validate_traversal(server_path, abs_path):
+                    continue
+            except ValueError:
+                continue
+            if Path(abs_path).is_dir():
+                valid[rel_path] = abs_path
+
+        # --- Helper: get size for one dir (cache-aware) -----------------------
+        async def _get_size(rel_path: str, abs_path: str):
+            try:
+                current_mtime = Path(abs_path).stat().st_mtime
+            except OSError:
+                current_mtime = None
+
+            cached = _DIR_SIZE_CACHE.get(abs_path)
+            cache_valid = (
+                cached is not None
+                and current_mtime is not None
+                and cached[2] == current_mtime
+                and (time.monotonic() - cached[1]) < _DIR_SIZE_CACHE_TTL
+            )
+            if cache_valid:
+                return rel_path, cached[0]
+
+            # Run blocking I/O in thread pool — does NOT block event loop
+            try:
+                size_bytes = await loop.run_in_executor(
+                    None, FileHelpers.get_dir_size, abs_path
+                )
+            except OSError:
+                size_bytes = 0
+            _DIR_SIZE_CACHE[abs_path] = (size_bytes, time.monotonic(), current_mtime)
+            return rel_path, size_bytes
+
+        # --- Fire all calculations concurrently --------------------------------
+        results_list = await asyncio.gather(
+            *[_get_size(rel, absp) for rel, absp in valid.items()],
+            return_exceptions=True,
+        )
+
+        result = {}
+        for item in results_list:
+            if isinstance(item, Exception):
+                continue
+            rel_path, size_bytes = item
+            result[rel_path] = Helpers.human_readable_file_size(size_bytes)
+
+        return self.finish_json(200, {"status": "ok", "data": result})

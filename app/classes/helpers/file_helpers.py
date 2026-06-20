@@ -466,47 +466,34 @@ class FileHelpers:
         path_to_destination: Path,
         path_to_zip: Path,
         comment: str = "",
+        compressed: bool = False,
     ) -> bool:
-        """
-        Make a zip archive without compression.
-
-        Extremely duplicated code with make_compressed_archive. These should be
-        combined, we will need to look at the call sites.
+        """Make a zip archive, optionally with DEFLATE compression.
 
         Args:
             path_to_destination: Where the zip should be saved to. .zip suffix not
-                required.
-            path_to_zip: The path to zip up.
-            comment: Comment to be added to zip file.
+                required — it will be added automatically if missing.
+            path_to_zip: The directory or file to archive.
+            comment: Optional comment to embed in the zip file.
+            compressed: When True uses ZIP_DEFLATED compression; otherwise stores
+                files without compression (ZIP_STORED). Defaults to False.
 
+        Returns:
+            True on success.
         """
         if path_to_destination.suffix != ".zip":
-            path_to_destination.with_suffix(".zip")
+            path_to_destination = path_to_destination.with_suffix(".zip")
 
-        # Create zip file
-        with ZipFile(path_to_destination, "w") as zip_file:
-            # Add comment to zip file
-            zip_file.comment = bytes(
-                comment,
-                "utf-8",
-            )  # comments over 65535 bytes will be truncated
-
+        compression = ZIP_DEFLATED if compressed else ZIP_STORED
+        with ZipFile(path_to_destination, "w", compression=compression) as zip_file:
+            zip_file.comment = bytes(comment, "utf-8")
             for path in path_to_zip.rglob("*"):
-                # Skip directories
                 if path.is_dir():
                     continue
-
                 try:
                     logger.info(BACKING_UP_FILE_STR, extra={FILE_PATH: path})
                     zip_file.write(path, path.relative_to(path_to_zip))
-                # This set of errors should be everything that can be thrown here from
-                # my research.
-                except (
-                    OSError,
-                    ValueError,
-                    RuntimeError,
-                    zipfile.error,
-                ) as why:
+                except (OSError, ValueError, RuntimeError, zipfile.error) as why:
                     logger.warning(
                         ERROR_BACKING_UP_FILE_STR,
                         extra={FILE_PATH: path, "error": why},
@@ -520,55 +507,16 @@ class FileHelpers:
         path_to_zip: Path,
         comment: str = "",
     ) -> bool:
+        """Convenience wrapper — calls make_archive with compression enabled.
+
+        Kept for backwards compatibility with existing call sites.
         """
-        Make a zip archive with compression.
-
-        Uses ZIP DEFLATED compression mode.
-
-        Args:
-            path_to_destination: Where the zip should be saved to. .zip suffix not
-                required.
-            path_to_zip: The path to zip up.
-            comment: Comment to be added to zip file.
-
-        """
-        if path_to_destination.suffix != ".zip":
-            path_to_destination.with_suffix(".zip")
-
-        # Create zip file
-        with ZipFile(
+        return FileHelpers.make_archive(
             path_to_destination,
-            mode="w",
-            compression=ZIP_DEFLATED,
-        ) as zip_file:
-            # Add comment to zip file
-            zip_file.comment = bytes(
-                comment,
-                "utf-8",
-            )  # comments over 65535 bytes will be truncated
-
-            for path in path_to_zip.rglob("*"):
-                # Skip directories
-                if path.is_dir():
-                    continue
-
-                try:
-                    logger.info(BACKING_UP_FILE_STR, extra={FILE_PATH: path})
-                    zip_file.write(path, path.relative_to(path_to_zip))
-                # This set of errors should be everything that can be thrown here from
-                # my research.
-                except (
-                    OSError,
-                    ValueError,
-                    RuntimeError,
-                    zipfile.error,
-                ) as why:
-                    logger.warning(
-                        ERROR_BACKING_UP_FILE_STR,
-                        extra={FILE_PATH: path, "error": why},
-                    )
-
-        return True
+            path_to_zip,
+            comment=comment,
+            compressed=True,
+        )
 
     def make_backup(  # pylint: disable=too-many-positional-arguments
         self,
@@ -1597,26 +1545,22 @@ class FileHelpers:
 
     @staticmethod
     def get_dir_size(server_path: str) -> int:
-        """
-        Recursively calculates dir size. Returns size in bytes.
-
-        Must calculate human readable based on returned data
+        """Calculates total directory size in bytes using os.walk (non-recursive).
 
         Args:
-            server_path (str): Path to calculate size
+            server_path (str): Path to calculate size.
 
         Returns:
-            _type_: Integer
-
+            int: Total size in bytes.
         """
-        # because this is a recursive function, we will return bytes,
-        # and set human readable later
         total = 0
-        for entry in os.scandir(server_path):
-            if entry.is_dir(follow_symlinks=False):
-                total += FileHelpers.get_dir_size(entry.path)
-            else:
-                total += entry.stat(follow_symlinks=False).st_size
+        for dirpath, _dirnames, filenames in os.walk(server_path):
+            for filename in filenames:
+                fp = os.path.join(dirpath, filename)
+                try:
+                    total += os.stat(fp, follow_symlinks=False).st_size
+                except OSError:
+                    pass
         return total
 
     @staticmethod
