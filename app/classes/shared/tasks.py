@@ -783,18 +783,14 @@ class TasksManager:
         host_stats = HelpersManagement.get_latest_hosts_stats()
 
         while True:
-            if host_stats.get(
-                "cpu_usage"
-            ) != HelpersManagement.get_latest_hosts_stats().get(
-                "cpu_usage"
-            ) or host_stats.get(
-                "mem_percent"
-            ) != HelpersManagement.get_latest_hosts_stats().get(
-                "mem_percent"
+            # Fetch once per iteration — avoids 3 redundant DB queries per second
+            new_stats = HelpersManagement.get_latest_hosts_stats()
+            if (
+                host_stats.get("cpu_usage") != new_stats.get("cpu_usage")
+                or host_stats.get("mem_percent") != new_stats.get("mem_percent")
             ):
                 # Stats are different
-
-                host_stats = HelpersManagement.get_latest_hosts_stats()
+                host_stats = new_stats
 
                 self.controller.management.cpu_usage.set(host_stats.get("cpu_usage"))
                 self.controller.management.mem_usage_percent.set(

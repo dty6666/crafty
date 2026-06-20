@@ -26,6 +26,7 @@ from tzlocal import get_localzone
 
 from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.helpers.helpers import Helpers
+from app.classes.helpers.terminal_helper import ansi_to_html
 from app.classes.models.management import HelpersManagement, HelpersWebhooks
 from app.classes.models.server_permissions import (
     EnumPermissionsServer,
@@ -205,9 +206,15 @@ class ServerOutBuf:
                 break
 
     def new_line_handler(self, new_line):
-        new_line = re.sub("(\x1b\\[(0;)?\\d*[A-z]?(;\\d)?m?)", " ", new_line)
+        # _ansi_to_html converts ANSI color codes → <span> tags AND html.escapes
+        # the literal text portions — do NOT call html.escape() again after this.
+        new_line = ansi_to_html(new_line)
+        # Clean up any remaining unrecognised escape sequences
+        new_line = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", new_line)
+        new_line = re.sub(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)", "", new_line)
+        new_line = re.sub(r"\x1b.", "", new_line)
         new_line = re.sub("[A-z]{2}\b\b", "", new_line)
-        highlighted = self.helper.log_colors(html.escape(new_line))
+        highlighted = self.helper.log_colors(new_line)
 
         logger.debug("Broadcasting new virtual terminal line")
 
@@ -1851,12 +1858,13 @@ class ServerInstance:
         return []
 
     def get_raw_server_stats(self, server_id):
-        server_type = HelperServers.get_server_type_by_id(server_id)
         int_data = False
         ping_data = {}
 
+        # Single DB fetch — contains server_name, type, ip, port, and all other fields.
+        # Replaces the previous pattern of 4 separate queries for the same server.
         try:
-            server = HelperServers.get_server_obj(server_id)
+            server_dt = HelperServers.get_server_data_by_id(server_id)
         except peewee.DoesNotExist:
             return {
                 "id": server_id,
@@ -1878,18 +1886,17 @@ class ServerInstance:
                 "icon": False,
             }
 
-        server_stats = {}
-        if not server:
+        if not server_dt:
             return {}
-        server_dt = HelperServers.get_server_data_by_id(server_id)
+
+        # Reuse the already-fetched data instead of calling reload_server_settings()
+        # which would issue another identical DB query.
+        self.settings = server_dt
+
+        server_type = server_dt["type"]
+        server_name = server_dt["server_name"]
 
         logger.debug(f"Getting stats for server: {server_id}")
-
-        # get our server object, settings and data dictionaries
-        self.reload_server_settings()
-
-        # world data
-        server_name = server_dt["server_name"]
 
         # process stats
         p_stats = Stats._try_get_process_stats(self.process, self.check_running())
@@ -1899,10 +1906,7 @@ class ServerInstance:
         game_port = self._get_game_port()
 
         logger.debug(f"Pinging server '{self.name}' on {internal_ip}:{server_port}")
-        if HelperServers.get_server_type_by_id(server_id) in (
-            "minecraft-bedrock",
-            "raknet",
-        ):
+        if server_type in ("minecraft-bedrock", "raknet"):
             int_mc_ping = ping_raknet(internal_ip, int(server_port))
             if int_mc_ping:
                 ping_data = Stats.parse_server_raknet_ping(int_mc_ping)

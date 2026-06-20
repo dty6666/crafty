@@ -56,6 +56,7 @@ from app.classes.web.routes.api.servers.server.files import (
     ApiServersServerFilesZipHandler,
     ApiServersServerFileDownload,
     ApiServersServerFilesOperationHandler,
+    ApiServersServerDirSizeHandler,
 )
 from app.classes.web.routes.api.crafty.upload.index import ApiFilesUploadHandler
 from app.classes.web.routes.api.servers.server.tasks.task.children import (
@@ -368,6 +369,11 @@ def api_handlers(handler_args):
         (
             r"/api/v2/servers/([a-z0-9-]+)/backups/backup/([a-z0-9-]+)/files/?",
             ApiServersServerBackupsBackupFilesIndexHandler,
+            handler_args,
+        ),
+        (
+            r"/api/v2/servers/([a-z0-9-]+)/files/dir_size/?",
+            ApiServersServerDirSizeHandler,
             handler_args,
         ),
         (

@@ -72,7 +72,10 @@ class Stats:
     @staticmethod
     def try_get_cpu_usage():
         try:
-            return psutil.cpu_percent(interval=0.5) / psutil.cpu_count()
+            # interval=None returns immediately using the delta since the last call.
+            # psutil internally tracks the last measurement time, so this is accurate
+            # without blocking the thread for 500ms.
+            return psutil.cpu_percent(interval=None) / psutil.cpu_count()
         except Exception as e:
             logger.debug(
                 "getting the cpu usage failed due to the following error:", exc_info=e
@@ -150,12 +153,12 @@ class Stats:
             return {"cpu_usage": -1, "memory_usage": -1, "mem_percentage": -1}
         process_pid = process.pid
         p = psutil.Process(process_pid)
-        _dummy = p.cpu_percent()
 
-        # call it first so we can be more accurate per the docs
-        # https://giamptest.readthedocs.io/en/latest/#psutil.Process.cpu_percent
-
-        real_cpu = round(p.cpu_percent(interval=0.5) / psutil.cpu_count(), 2)
+        # First call primes the internal cpu time counter (returns 0.0 by design).
+        # Second call with interval=None returns immediately using the delta —
+        # no 500ms blocking sleep needed.
+        p.cpu_percent()
+        real_cpu = round(p.cpu_percent(interval=None) / psutil.cpu_count(), 2)
 
         # this is a faster way of getting data for a process
         with p.oneshot():

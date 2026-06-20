@@ -239,7 +239,15 @@ function setup_table_body(response) {
         const $modified_column = $("<td>").text(value.modified);
 
         // Column 4: size
-        const $size_column = $("<td>").text(value.size || "-");
+        const $size_column = $("<td>");
+        if (value.dir) {
+            // Show spinner for directories — size loaded lazily after table renders
+            $size_column
+                .attr("data-dir-path", value.path)
+                .html('<i class="ph ph-spinner dir-size-loading" style="opacity:0.4;" aria-hidden="true"></i>');
+        } else {
+            $size_column.text(value.size || "-");
+        }
 
         const $can_read = $(value.permissions.can_read ? '<i class="ph ph-eyeglasses mr-2"></i>' : "");
 
@@ -318,8 +326,56 @@ function process_tree_response(response) {
     $("#files-table-body").html("");
     setup_table_body(response);
     setup_table_listeners();
+    loadDirSizes();
     location.hash = "";
     location.hash = "context-container"
+}
+
+/**
+ * Lazy-loads directory sizes in the background after the table is rendered.
+ * Collects all dir rows that have a data-dir-path attribute (showing a spinner),
+ * sends one batch POST to the dir_size endpoint, then fills in the cells.
+ * Does NOT block the UI — runs fully async.
+ */
+async function loadDirSizes() {
+    const token = getCookie("_xsrf");
+
+    // Collect all spinner cells for directories visible right now
+    const cells = $("td[data-dir-path]").toArray();
+    if (cells.length === 0) return;
+
+    const paths = cells.map(el => $(el).attr("data-dir-path"));
+
+    let res;
+    try {
+        res = await fetch(`/api/v2/servers/${serverId}/files/dir_size`, {
+            method: "POST",
+            headers: { "X-XSRFToken": token },
+            body: JSON.stringify({ paths }),
+        });
+    } catch (e) {
+        // Network error — replace spinners with "-"
+        cells.forEach(el => $(el).text("-"));
+        return;
+    }
+
+    if (!res.ok) {
+        cells.forEach(el => $(el).text("-"));
+        return;
+    }
+
+    const data = await res.json();
+    if (data.status !== "ok") {
+        cells.forEach(el => $(el).text("-"));
+        return;
+    }
+
+    // Fill in each cell with its size
+    cells.forEach(el => {
+        const path = $(el).attr("data-dir-path");
+        $(el).removeAttr("data-dir-path");
+        $(el).text(data.data[path] || "-");
+    });
 }
 
 function loadMenuContent(tr) {
