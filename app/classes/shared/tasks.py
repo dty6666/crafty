@@ -785,10 +785,9 @@ class TasksManager:
         while True:
             # Fetch once per iteration — avoids 3 redundant DB queries per second
             new_stats = HelpersManagement.get_latest_hosts_stats()
-            if (
-                host_stats.get("cpu_usage") != new_stats.get("cpu_usage")
-                or host_stats.get("mem_percent") != new_stats.get("mem_percent")
-            ):
+            if host_stats.get("cpu_usage") != new_stats.get(
+                "cpu_usage"
+            ) or host_stats.get("mem_percent") != new_stats.get("mem_percent"):
                 # Stats are different
                 host_stats = new_stats
 

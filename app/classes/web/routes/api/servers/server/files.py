@@ -45,6 +45,7 @@ def _invalidate_dir_cache(*paths: str) -> None:
     for key in to_remove:
         _DIR_SIZE_CACHE.pop(key, None)
 
+
 files_get_schema = {
     "type": "object",
     "properties": {
@@ -1377,7 +1378,9 @@ class ApiServersServerDirSizeHandler(BaseApiHandler):
         valid = {}  # rel_path -> abs_path
         for rel_path in paths:
             abs_path = str(
-                Path(self.file_helper.get_absolute_path(server_path, rel_path)).resolve()
+                Path(
+                    self.file_helper.get_absolute_path(server_path, rel_path)
+                ).resolve()
             )
             try:
                 if not Helpers.validate_traversal(server_path, abs_path):

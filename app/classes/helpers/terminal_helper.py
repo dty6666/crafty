@@ -33,6 +33,7 @@ __all__ = ["ansi_to_html"]
 # xterm 256-colour palette — computed once at import time
 # ---------------------------------------------------------------------------
 
+
 def _build_xterm_256() -> list:
     """Return the xterm 256-colour palette as a list of '#rrggbb' strings.
 
@@ -45,13 +46,25 @@ def _build_xterm_256() -> list:
     """
     # 0-7: standard dark colours
     base = [
-        (0, 0, 0), (128, 0, 0), (0, 128, 0), (128, 128, 0),
-        (0, 0, 128), (128, 0, 128), (0, 128, 128), (192, 192, 192),
+        (0, 0, 0),
+        (128, 0, 0),
+        (0, 128, 0),
+        (128, 128, 0),
+        (0, 0, 128),
+        (128, 0, 128),
+        (0, 128, 128),
+        (192, 192, 192),
     ]
     # 8-15: high-intensity colours
     bright = [
-        (128, 128, 128), (255, 0, 0), (0, 255, 0), (255, 255, 0),
-        (0, 0, 255), (255, 0, 255), (0, 255, 255), (255, 255, 255),
+        (128, 128, 128),
+        (255, 0, 0),
+        (0, 255, 0),
+        (255, 255, 0),
+        (0, 0, 255),
+        (255, 0, 255),
+        (0, 255, 255),
+        (255, 255, 255),
     ]
     palette = [f"#{r:02x}{g:02x}{b:02x}" for r, g, b in base + bright]
 
@@ -83,26 +96,26 @@ _ANSI_4BIT: list = _XTERM_256[:16]
 # ---------------------------------------------------------------------------
 
 _MC_COLORS: dict = {
-    "0": "color:#000000",                   # black
-    "1": "color:#0000aa",                   # dark blue
-    "2": "color:#00aa00",                   # dark green
-    "3": "color:#00aaaa",                   # dark aqua
-    "4": "color:#aa0000",                   # dark red
-    "5": "color:#aa00aa",                   # dark purple
-    "6": "color:#ffaa00",                   # gold
-    "7": "color:#aaaaaa",                   # gray
-    "8": "color:#555555",                   # dark gray
-    "9": "color:#5555ff",                   # blue
-    "a": "color:#55ff55",                   # green
-    "b": "color:#55ffff",                   # aqua
-    "c": "color:#ff5555",                   # red
-    "d": "color:#ff55ff",                   # light purple
-    "e": "color:#ffff55",                   # yellow
-    "f": "color:#ffffff",                   # white
-    "l": "font-weight:bold",                # bold
-    "m": "text-decoration:line-through",    # strikethrough
-    "n": "text-decoration:underline",       # underline
-    "o": "font-style:italic",               # italic
+    "0": "color:#000000",  # black
+    "1": "color:#0000aa",  # dark blue
+    "2": "color:#00aa00",  # dark green
+    "3": "color:#00aaaa",  # dark aqua
+    "4": "color:#aa0000",  # dark red
+    "5": "color:#aa00aa",  # dark purple
+    "6": "color:#ffaa00",  # gold
+    "7": "color:#aaaaaa",  # gray
+    "8": "color:#555555",  # dark gray
+    "9": "color:#5555ff",  # blue
+    "a": "color:#55ff55",  # green
+    "b": "color:#55ffff",  # aqua
+    "c": "color:#ff5555",  # red
+    "d": "color:#ff55ff",  # light purple
+    "e": "color:#ffff55",  # yellow
+    "f": "color:#ffffff",  # white
+    "l": "font-weight:bold",  # bold
+    "m": "text-decoration:line-through",  # strikethrough
+    "n": "text-decoration:underline",  # underline
+    "o": "font-style:italic",  # italic
     # §k = obfuscated (randomised glyphs) — not representable in plain HTML
     # §r = reset — handled separately below
 }
@@ -121,6 +134,7 @@ _MC_RE = re.compile(r"[§\u00a7]([0-9a-fk-or])", re.IGNORECASE)
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
+
 
 def ansi_to_html(text: str) -> str:
     """Convert ANSI SGR and Minecraft §-codes in *text* to HTML ``<span>`` tags.
@@ -154,7 +168,7 @@ def ansi_to_html(text: str) -> str:
 
     for m in matches:
         # Append HTML-escaped literal text up to this match
-        result.append(html.escape(text[last_end:m.start()]))
+        result.append(html.escape(text[last_end : m.start()]))
         last_end = m.end()
 
         styles: list = []
