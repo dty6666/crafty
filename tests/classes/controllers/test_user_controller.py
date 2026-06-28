@@ -9,10 +9,10 @@ def controller():
     """Instantiates UsersController with mocked dependencies."""
     helper = MagicMock()
     helper.minimum_password_length = 8
-    
+
     users_helper = MagicMock()
     authentication = MagicMock()
-    
+
     return UsersController(helper, users_helper, authentication)
 
 
@@ -20,10 +20,14 @@ def controller():
 # Tests for get_user_id_by_api_token
 # -----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("token, expected_user_id", [
-    ("valid.jwt.token", "42"),
-    ("another.valid.token", "99"),
-])
+
+@pytest.mark.parametrize(
+    "token, expected_user_id",
+    [
+        ("valid.jwt.token", "42"),
+        ("another.valid.token", "99"),
+    ],
+)
 def test_get_user_id_by_api_token_success(controller, token, expected_user_id):
     """Should return the user_id when a valid token is provided."""
     # Arrange
@@ -55,6 +59,7 @@ def test_get_user_id_by_api_token_invalid_raises(controller, invalid_token):
 # Tests for add_user
 # -----------------------------------------------------------------------------
 
+
 def test_add_user_anti_lockout_raises_value_error(controller):
     """Should raise ValueError immediately if the username is 'anti-lockout-user'."""
     # Arrange
@@ -63,11 +68,9 @@ def test_add_user_anti_lockout_raises_value_error(controller):
     # Act & Assert
     with pytest.raises(ValueError, match="Username is not valid"):
         controller.add_user(
-            username="anti-lockout-user", 
-            manager=manager_mock, 
-            password="123"
+            username="anti-lockout-user", manager=manager_mock, password="123"
         )
-        
+
     controller.users_helper.add_user.assert_not_called()
 
 
@@ -79,9 +82,7 @@ def test_add_user_delegates_with_default_args(controller):
 
     # Act
     result = controller.add_user(
-        username="valid_user", 
-        manager=manager_mock, 
-        password="secure_password"
+        username="valid_user", manager=manager_mock, password="secure_password"
     )
 
     # Assert
