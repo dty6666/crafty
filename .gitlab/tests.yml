@@ -95,7 +95,7 @@ crafty-startup-healthcheck:
 # Unit Tests
 coverage:
   stage: test
-  image: python:3.14-alpine
+  image: python:3.12-alpine
   allow_failure: true
   tags:
     - saas-linux-medium-amd64
@@ -108,7 +108,7 @@ coverage:
         $CI_COMMIT_BRANCH == "dev" ||
         $CI_PIPELINE_SOURCE == "merge_request_event"'
   before_script:
-    - apk --no-cache add g++ gcc python3-dev
+    - apk --no-cache add g++
   script:
     - pip3 install --no-cache-dir -r requirements.txt
     - pip3 install --no-cache-dir pytest pytest-cov
