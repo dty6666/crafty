@@ -176,17 +176,17 @@ class ServerOutBuf:
             x = len(ServerOutBuf.lines[self.server_id]) - self.max_lines
             del ServerOutBuf.lines[self.server_id][:x]
 
-    def check(self, batch_size=20, timeout=0.00):
+    def check(self, batch_size=20, timeout=0.1):
 
         buffer = []
         self.start_reader()
 
         while True:
-            # Check if new data available (non-blocking)
+            # Check if new data available
             # rlist, _, _ = select.select([fd], [], [], timeout)
 
             try:
-                line = self._queue.get(timeout=timeout)
+                line = self._queue.get(timeout=timeout, block=True)
                 buffer.append(line)
 
                 if len(buffer) >= batch_size:
@@ -304,7 +304,9 @@ class ServerInstance:
         self.stats_helper.server_crash_reset()
         self.stats_helper.set_update(False)
         # Start update watcher
-        self.update_manager = UpdateManager(self.import_helper, self.helper)
+        self.update_manager = UpdateManager(
+            self.import_helper, self.helper, self.file_helper
+        )
         self.server_scheduler.add_job(
             self.update_manager.check_server_version,
             "interval",
@@ -708,9 +710,9 @@ class ServerInstance:
                 if user != user_id:
                     WebSocketManager().broadcast_user(user, "send_start_reload", {})
         else:
-            server_users = PermissionsServers.get_server_user_list(self.server_id)
-            for user in server_users:
-                WebSocketManager().broadcast_user(user, "send_start_reload", {})
+            WebSocketManager().broadcast_to_server_users(
+                self.server_id, "send_start_reload", {}
+            )
 
         # Register an shedule for polling server stats when running
         logger.info(f"Polling server statistics {self.name} every {5} seconds")
@@ -965,7 +967,6 @@ class ServerInstance:
 
         # massive resetting of variables
         self.cleanup_server_object()
-        server_users = PermissionsServers.get_server_user_list(self.server_id)
 
         try:
             # remove the stats polling job since server is stopped
@@ -979,8 +980,9 @@ class ServerInstance:
             )
         self.record_server_stats()
 
-        for user in server_users:
-            WebSocketManager().broadcast_user(user, "send_start_reload", {})
+        WebSocketManager().broadcast_to_server_users(
+            self.server_id, "send_start_reload", {}
+        )
 
     def restart_threaded_server(self, user_id):
         if self.is_backingup:
@@ -1219,16 +1221,6 @@ class ServerInstance:
             # Pause to let command run
             time.sleep(5)
 
-        self.was_running = False
-        if backup_config["shutdown"]:
-            logger.info(
-                "Found shutdown preference. Delaying"
-                + "backup start. Shutting down server."
-            )
-            if self.check_running():
-                self.stop_server()
-                self.was_running = True
-
         backup_thread = threading.Thread(
             target=self.backup_server,
             daemon=True,
@@ -1255,19 +1247,17 @@ class ServerInstance:
     @callback
     def backup_server(self, backup_id) -> dict:
         logger.info(f"Starting server {self.name} (ID {self.server_id}) backup")
-        server_users = PermissionsServers.get_server_user_list(self.server_id)
-        # Alert the start of the backup to the authorized users.
-        for user in server_users:
-            WebSocketManager().broadcast_user(
-                user,
-                "notification",
-                self.helper.translation.translate(
-                    "notify", "backupStarted", HelperUsers.get_user_lang_by_id(user)
-                ).format(self.name),
-            )
-        time.sleep(3)
 
         conf = HelpersManagement.get_backup_config(backup_id)
+        self.was_running = False
+        if conf["shutdown"]:
+            logger.info(
+                "Found shutdown preference. Delaying"
+                + "backup start. Shutting down server."
+            )
+            if self.check_running():
+                self.stop_server()
+                self.was_running = True
         # Adjust the location to include the backup ID for destination.
         backup_location = os.path.join(conf["backup_location"], conf["backup_id"])
 
@@ -1422,14 +1412,11 @@ class ServerInstance:
         server_users = PermissionsServers.get_server_user_list(self.server_id)
         # check to make sure a backup config actually exists before starting the update
         if len(self.management_helper.get_backups_by_server(self.server_id, True)) <= 0:
-            for user in server_users:
-                WebSocketManager().broadcast_user(
-                    user,
-                    "notification",
-                    "Backup config does not exist for "
-                    + self.name
-                    + ". canceling update.",
-                )
+            WebSocketManager().broadcast_to_server_users(
+                self.server_id,
+                "notification",
+                "Backup config does not exist for " + self.name + ". canceling update.",
+            )
             logger.error(f"Back config does not exist for {self.name}. Update Failed.")
             self.stats_helper.set_update(False)
             return False
@@ -1454,12 +1441,11 @@ class ServerInstance:
         # start backup
         backup_result = self.backup_server(backup_config["backup_id"])
         if backup_result["backup_status"] == "failed":
-            for user in server_users:
-                WebSocketManager().broadcast_user(
-                    user,
-                    "notification",
-                    f"Backup failed for {self.name}. Canceling update.",
-                )
+            WebSocketManager().broadcast_to_server_users(
+                self.server_id,
+                "notification",
+                f"Backup failed for {self.name}. Canceling update.",
+            )
             self.stats_helper.set_update(False)
             return False
         return True
@@ -1473,12 +1459,11 @@ class ServerInstance:
             if len(WebSocketManager().clients) > 0:
                 # There are clients
                 self.check_update()
-                for user in server_users:
-                    WebSocketManager().broadcast_user(
-                        user,
-                        "notification",
-                        f"Executable update finished for {self.name}",
-                    )
+                WebSocketManager().broadcast_to_server_users(
+                    self.server_id,
+                    "notification",
+                    f"Executable update finished for {self.name}",
+                )
                 # sleep so first notif can completely run
                 time.sleep(3)
             for user in server_users:
@@ -1505,27 +1490,25 @@ class ServerInstance:
             if was_started:
                 self.run_threaded_server(HelperUsers.get_user_id_by_name("system"))
         else:
-            for user in server_users:
-                WebSocketManager().broadcast_user(
-                    user,
-                    "notification",
-                    (
-                        f"Executable update failed for {self.name}"
-                        ". Check log file for details."
-                    ),
-                )
+            WebSocketManager().broadcast_to_server_users(
+                self.server_id,
+                "notification",
+                (
+                    f"Executable update failed for {self.name}"
+                    ". Check log file for details."
+                ),
+            )
             logger.error("Executable download failed.")
             self.stats_helper.set_update(False)
         self.update_manager.check_server_version(
             self.settings
         )  # Check to make sure the update was
         # successful and that we match remote
-        for user in server_users:
-            WebSocketManager().broadcast_user(
-                user,
-                "remove_spinner",
-                {"server_id": self.server_id},
-            )
+        WebSocketManager().broadcast_to_server_users(
+            self.server_id,
+            "remove_spinner",
+            {"server_id": self.server_id},
+        )
 
     def threaded_jar_update(self):
         downloaded = False

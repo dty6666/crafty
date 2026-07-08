@@ -6,7 +6,6 @@ import subprocess
 from pathlib import PurePosixPath, Path
 
 from app.classes.models.server_permissions import (
-    PermissionsServers,
     EnumPermissionsServer,
 )
 from app.classes.big_bucket.hytale import HytaleJSON
@@ -31,7 +30,7 @@ class HytaleInstaller:
                 server_path, windows_exe, unix_exe
             )
         except KeyError:
-            logger.error("Failed to create Hytale server with keyerror")
+            logger.exception("Failed to create Hytale server with keyerror")
             return
         self._download_component(server_path, unix_exe, windows_exe)
         self._run_installer(install_command, server_path, new_id)
@@ -70,6 +69,10 @@ class HytaleInstaller:
             self.file_helper.ssl_get_file(
                 self.hytale_json.linux_installer_url, server_path, unix_exe
             )
+            # ssl_get_file writes the binary with mode 644 (no execute bit), so
+            # _run_installer would fail with PermissionError when launching
+            # "./<unix_exe>". Mark it executable, mirroring the bedrock path.
+            Path(server_path, unix_exe).chmod(0o0744)
 
     def _run_installer(
         self, install_command: str, server_path: Path, new_id: uuid.UUID
@@ -81,7 +84,6 @@ class HytaleInstaller:
             server_path (Path): path to server directory
             new_id (uuid.UUID): server ID
         """
-        server_users = PermissionsServers.get_server_user_list(new_id)
         install_command = shlex.split(install_command)
         process = subprocess.Popen(
             install_command,
@@ -117,12 +119,11 @@ class HytaleInstaller:
                     encoding="utf-8",
                 ) as auth_file:
                     auth_file.write(url_line)
-                for user in server_users:
-                    self.websocket_manager().broadcast_user(
-                        user,
-                        "hytale_auth",
-                        {"link": line, "server_id": new_id},
-                    )
+                self.websocket_manager().broadcast_to_server_users(
+                    new_id,
+                    "hytale_auth",
+                    {"link": line, "server_id": new_id},
+                )
 
     def _setup_server(self, bb_cache: dict, server_path: Path, new_id: uuid.UUID):
         """Unzips downloaded server archive.
@@ -152,7 +153,7 @@ class HytaleInstaller:
         try:
             hytale_json = HytaleJSON(bb_cache)
         except KeyError:
-            logger.error("Failed to download hytale plugins with keyerror")
+            logger.exception("Failed to download hytale plugins with keyerror")
             return
         logger.info("Installing Nitrado Webserver Plugin to server %s", server_id)
         # make sure our mods dir exists before doing anything

@@ -481,7 +481,7 @@ class FileHelpers:
 
         """
         if path_to_destination.suffix != ".zip":
-            path_to_destination.with_suffix(".zip")
+            path_to_destination = path_to_destination.with_suffix(".zip")
 
         # Create zip file
         with ZipFile(path_to_destination, "w") as zip_file:
@@ -533,7 +533,7 @@ class FileHelpers:
 
         """
         if path_to_destination.suffix != ".zip":
-            path_to_destination.with_suffix(".zip")
+            path_to_destination = path_to_destination.with_suffix(".zip")
 
         # Create zip file
         with ZipFile(
@@ -583,7 +583,7 @@ class FileHelpers:
         # create a ZipFile object
         path_to_destination += ".zip"
         ex_replace: list[Path] = [
-            Path(self.get_absolute_path(path_to_zip, p)).resolve()
+            Path(self.get_absolute_path(path_to_zip, p)).resolve().as_posix()
             for p in excluded_dirs
         ]
         path_to_zip: Path = Path(path_to_zip)
@@ -614,7 +614,10 @@ class FileHelpers:
                 "utf-8",
             )  # comments over 65535 bytes will be truncated
             for file in path_to_zip.rglob("*"):
-                if file in ex_replace or file.name == "crafty.sqlite" or file.is_dir():
+                is_excluded = any(
+                    file.is_relative_to(excluded_path) for excluded_path in ex_replace
+                )
+                if is_excluded or file.name == "crafty.sqlite" or file.is_dir():
                     continue
 
                 try:
@@ -966,9 +969,7 @@ class FileHelpers:
         """
         hash_hex = CryptoHelper.bytes_to_hex(chunk_hash)
         if len(hash_hex) != BLAKE3_HASH_LENGTH_BYTES:
-            err_msg = f"Provided hash is of incorrect length. Hash: {
-                CryptoHelper.bytes_to_hex(chunk_hash)
-                }."
+            err_msg = f"Provided hash is of incorrect length. Hash: {hash_hex}."
             raise ValueError(err_msg)
         return repository_location / "chunks" / hash_hex[:2] / hash_hex[-126:]
 
@@ -988,9 +989,7 @@ class FileHelpers:
         """
         hash_hex: str = CryptoHelper.bytes_to_hex(file_hash)
         if len(hash_hex) != BLAKE3_HASH_LENGTH_BYTES:
-            err_msg = f"Provided hash is of incorrect length. Hash: {
-                CryptoHelper.bytes_to_hex(file_hash)
-                }"
+            err_msg = f"Provided hash is of incorrect length. Hash: {hash_hex}"
             raise ValueError(err_msg)
         return repository_location / "files" / hash_hex[:2] / hash_hex[-126:]
 
@@ -1201,9 +1200,10 @@ class FileHelpers:
             # Check that manifest is readable with this version.
             if manifest_file.readline() != "00\n":
                 manifest_file.close()
-                err_msg = f"Backup manifest is not of correct version. Manifest: {
-                    manifest_file_path
-                    }."
+                err_msg = (
+                    "Backup manifest is not of correct version."
+                    f"Manifest: { manifest_file_path}."
+                )
                 raise RuntimeError(err_msg)
 
             for line in manifest_file:
@@ -1462,8 +1462,10 @@ class FileHelpers:
                 backup_repo_path,
             )
         except ValueError as why:
-            err_msg = f"Provided hash does not appear to be of proper length. Hash: {
-                CryptoHelper.bytes_to_hex(file_hash)}"
+            err_msg = (
+                f"Provided hash does not appear to be of proper length."
+                f" Hash: {CryptoHelper.bytes_to_hex(file_hash)}"
+            )
             raise RuntimeError(err_msg) from why
 
         # Ensure target folder exists.
@@ -1526,9 +1528,10 @@ class FileHelpers:
         try:
             chunk_file: io.BufferedReader = chunk_path.open("rb")
         except OSError as why:
-            err_msg = (f"Unable to read chunk with hash {
-                    CryptoHelper.bytes_to_hex(chunk_hash)
-                }.",)
+            err_msg = (
+                "Unable to read chunk with hash "
+                f"{CryptoHelper.bytes_to_hex(chunk_hash)}.",
+            )
 
             raise RuntimeError(err_msg) from why
 
@@ -1537,9 +1540,10 @@ class FileHelpers:
         if version != bytes.fromhex("00"):
             # Chunk is of unexpected version here. Close chunk and panic out.
             chunk_file.close()
-            err_msg = f"Chunk is of unexpected version. Unable to read. Version was {
-                CryptoHelper.bytes_to_hex(version)
-            }."
+            err_msg = (
+                "Chunk is of unexpected version. Unable to read."
+                f" Version was {CryptoHelper.bytes_to_hex(version)}."
+            )
 
             raise RuntimeError(err_msg)
 
@@ -1556,9 +1560,10 @@ class FileHelpers:
             try:
                 chunk_data = self.zlib_decompress_bytes(chunk_data)
             except zlib.error as why:
-                err_msg = f"Unable to decompress chunk with hash: {
-                    CryptoHelper.bytes_to_hex(chunk_hash)
-                }."
+                err_msg = (
+                    "Unable to decompress chunk with"
+                    f" hash: {CryptoHelper.bytes_to_hex(chunk_hash)}."
+                )
 
                 raise RuntimeError(err_msg) from why
 
