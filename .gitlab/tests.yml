@@ -93,9 +93,9 @@ crafty-startup-healthcheck:
       - crafty-startup.log
 
 # Unit Tests
-coverage:
+.test_template:
   stage: test
-  image: python:3.12-slim
+  image: python:${PYTHON_VERSION}-slim
   allow_failure: true
   tags:
     - saas-linux-medium-amd64
@@ -111,9 +111,15 @@ coverage:
     - apt-get update
     - apt-get install -y --no-install-recommends gcc g++ python3-dev
     - pip install --no-cache-dir -r requirements.txt
+    - pip install --no-cache-dir pytest pytest-cov
   script:
-    - pip3 install --no-cache-dir -r requirements.txt
-    - pip3 install --no-cache-dir pytest pytest-cov
+    - pytest
+
+unit:py310:coverage:
+  extends: .test_template
+  variables:
+    PYTHON_VERSION: "3.10"
+  script:
     - pytest --cov=app --cov-report term --cov-report xml:coverage.xml
   artifacts:
     reports:
@@ -126,6 +132,26 @@ coverage:
     expire_in: 1 week
   coverage: '/TOTAL\s+\d+\s+\d+\s+(\d+%)/'
 
+unit:py311:
+  extends: .test_template
+  variables:
+    PYTHON_VERSION: "3.11"
+
+unit:py312:
+  extends: .test_template
+  variables:
+    PYTHON_VERSION: "3.12"
+
+unit:py313:
+  extends: .test_template
+  variables:
+    PYTHON_VERSION: "3.13"
+
+unit:py314:
+  extends: .test_template
+  variables:
+    PYTHON_VERSION: "3.14"
+
 # SonarQube/SonarCloud - Code Climate & QA [https://www.sonarsource.com]
 sonarcloud-check:
   stage: test
@@ -135,7 +161,7 @@ sonarcloud-check:
   tags:
     - saas-linux-medium-amd64
   needs:
-    - job: coverage
+    - job: unit:py310:coverage
       artifacts: true
   rules:
     - if: "$SONAR_TOKEN == null"
