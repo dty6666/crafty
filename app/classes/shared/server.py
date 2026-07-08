@@ -176,17 +176,17 @@ class ServerOutBuf:
             x = len(ServerOutBuf.lines[self.server_id]) - self.max_lines
             del ServerOutBuf.lines[self.server_id][:x]
 
-    def check(self, batch_size=20, timeout=0.00):
+    def check(self, batch_size=20, timeout=0.1):
 
         buffer = []
         self.start_reader()
 
         while True:
-            # Check if new data available (non-blocking)
+            # Check if new data available
             # rlist, _, _ = select.select([fd], [], [], timeout)
 
             try:
-                line = self._queue.get(timeout=timeout)
+                line = self._queue.get(timeout=timeout, block=True)
                 buffer.append(line)
 
                 if len(buffer) >= batch_size:
@@ -304,7 +304,9 @@ class ServerInstance:
         self.stats_helper.server_crash_reset()
         self.stats_helper.set_update(False)
         # Start update watcher
-        self.update_manager = UpdateManager(self.import_helper, self.helper)
+        self.update_manager = UpdateManager(
+            self.import_helper, self.helper, self.file_helper
+        )
         self.server_scheduler.add_job(
             self.update_manager.check_server_version,
             "interval",
@@ -1219,16 +1221,6 @@ class ServerInstance:
             # Pause to let command run
             time.sleep(5)
 
-        self.was_running = False
-        if backup_config["shutdown"]:
-            logger.info(
-                "Found shutdown preference. Delaying"
-                + "backup start. Shutting down server."
-            )
-            if self.check_running():
-                self.stop_server()
-                self.was_running = True
-
         backup_thread = threading.Thread(
             target=self.backup_server,
             daemon=True,
@@ -1255,19 +1247,17 @@ class ServerInstance:
     @callback
     def backup_server(self, backup_id) -> dict:
         logger.info(f"Starting server {self.name} (ID {self.server_id}) backup")
-        server_users = PermissionsServers.get_server_user_list(self.server_id)
-        # Alert the start of the backup to the authorized users.
-        for user in server_users:
-            WebSocketManager().broadcast_user(
-                user,
-                "notification",
-                self.helper.translation.translate(
-                    "notify", "backupStarted", HelperUsers.get_user_lang_by_id(user)
-                ).format(self.name),
-            )
-        time.sleep(3)
 
         conf = HelpersManagement.get_backup_config(backup_id)
+        self.was_running = False
+        if conf["shutdown"]:
+            logger.info(
+                "Found shutdown preference. Delaying"
+                + "backup start. Shutting down server."
+            )
+            if self.check_running():
+                self.stop_server()
+                self.was_running = True
         # Adjust the location to include the backup ID for destination.
         backup_location = os.path.join(conf["backup_location"], conf["backup_id"])
 
