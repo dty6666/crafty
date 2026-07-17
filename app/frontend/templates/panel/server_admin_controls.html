@@ -97,7 +97,7 @@
   // nodes so player names and reasons can't break out of the markup.
   function add_banned_row(player, reason) {
     remove_banned_rows(player);
-    const reasonText = reason ? reason : 'None';
+    const reasonText = reason || 'None';
     const bannedOn = moment().format('YYYY/MM/DD HH:mm:ss');
     const unbanButton = () => $('<button>', {
       type: 'button', class: 'btn btn-danger', text: 'Unban'
