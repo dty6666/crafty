@@ -1,11 +1,17 @@
-import os
-import logging
-import shutil
 import asyncio
+import logging
+import os
 import pathlib
+import shutil
 from pathlib import Path
+
 import anyio
 from PIL import Image
+
+from app.classes.helpers.cryptography_helper import (
+    calculate_buffer_hash,
+    calculate_file_hash_sha256,
+)
 from app.classes.models.server_permissions import EnumPermissionsServer
 from app.classes.web.base_api_handler import BaseApiHandler
 from app.classes.web.websocket_handler import WebSocketManager
@@ -272,8 +278,8 @@ class ApiFilesUploadHandler(BaseApiHandler):
                     await file.write(chunk)
             # We'll check the file hash against the sent hash once the file is
             # written. We cannot check this buffer.
-            calculated_hash = self.helper.crypto_helper.calculate_file_hash_sha256(
-                os.path.join(self.upload_dir, self.filename)
+            calculated_hash = calculate_file_hash_sha256(
+                Path(self.upload_dir, self.filename),
             )
             logger.info(
                 f"File upload completed. Filename: {self.filename} Type: {u_type}"
@@ -324,9 +330,7 @@ class ApiFilesUploadHandler(BaseApiHandler):
             )
 
         # Calculate the hash of the buffer and compare it against the expected hash
-        calculated_hash = self.helper.crypto_helper.calculate_buffer_hash(
-            self.request.body
-        )
+        calculated_hash = calculate_buffer_hash(self.request.body)
         if str(self.chunk_hash) != str(calculated_hash):
             logger.error(
                 f"File upload failed. Filename: {self.filename}"

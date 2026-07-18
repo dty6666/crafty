@@ -12,7 +12,13 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from tzlocal import get_localzone
 
-from app.classes.helpers.cryptography_helper import CryptoHelper
+from app.classes.helpers.cryptography_helper import (
+    b64_to_bytes,
+    b64_to_str,
+    blake2_hash_file,
+    bytes_to_b64,
+    str_to_b64,
+)
 from app.classes.helpers.file_helpers import FileHelpers
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.management import HelpersManagement
@@ -490,7 +496,7 @@ class BackupManager:
         # Iterate over source files and save into backup repository.
         for file in list_of_files:
             try:
-                file_hash = CryptoHelper.blake2_hash_file(file)
+                file_hash = blake2_hash_file(file)
                 self.file_helper.save_file(
                     file, backup_repository_path, file_hash, use_compression
                 )
@@ -506,8 +512,7 @@ class BackupManager:
 
             # Write saved file into manifest.
             manifest_file.write(
-                f"{CryptoHelper.bytes_to_b64(file_hash)}:"
-                f"{CryptoHelper.str_to_b64(file_local_path)}\n"
+                f"{bytes_to_b64(file_hash)}:{str_to_b64(file_local_path)}\n",
             )
 
         manifest_file.close()
@@ -621,10 +626,10 @@ class BackupManager:
         # Begin restoring files from manifest.
         for file_hash_and_path in backup_manifest_file:
             hash_and_local_path: list[str] = file_hash_and_path.split(":")
-            file_hash: bytes = CryptoHelper.b64_to_bytes(hash_and_local_path[0])
+            file_hash: bytes = b64_to_bytes(hash_and_local_path[0])
             recovered_file_path: Path = Path(
                 destination_path,
-                CryptoHelper.b64_to_str(input_b64=hash_and_local_path[1]),
+                b64_to_str(input_b64=hash_and_local_path[1]),
             ).resolve()
 
             # Recover file

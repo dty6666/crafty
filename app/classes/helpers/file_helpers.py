@@ -1,3 +1,4 @@
+import base64
 import datetime
 import logging
 import mimetypes
@@ -19,7 +20,11 @@ from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile
 import certifi
 from urllib3.util import SSLContext
 
-from app.classes.helpers.cryptography_helper import CryptoHelper
+from app.classes.helpers.cryptography_helper import (
+    b64_to_bytes,
+    blake2b_hash_bytes,
+    bytes_to_b64,
+)
 from app.classes.helpers.helpers import Helpers
 from app.classes.models.server_permissions import PermissionsServers
 from app.classes.shared.websocket_manager import WebSocketManager
@@ -967,7 +972,7 @@ class FileHelpers:
         Return: Path to chunk in repository.
 
         """
-        hash_hex = CryptoHelper.bytes_to_hex(chunk_hash)
+        hash_hex = chunk_hash.hex()
         if len(hash_hex) != BLAKE3_HASH_LENGTH_BYTES:
             err_msg = f"Provided hash is of incorrect length. Hash: {hash_hex}."
             raise ValueError(err_msg)
@@ -987,7 +992,7 @@ class FileHelpers:
         Returns: Path to file manifest file in the backup repository.
 
         """
-        hash_hex: str = CryptoHelper.bytes_to_hex(file_hash)
+        hash_hex: str = file_hash.hex()
         if len(hash_hex) != BLAKE3_HASH_LENGTH_BYTES:
             err_msg = f"Provided hash is of incorrect length. Hash: {hash_hex}"
             raise ValueError(err_msg)
@@ -1208,7 +1213,7 @@ class FileHelpers:
 
             for line in manifest_file:
                 # Add hash to keep to output set.
-                files_to_keep.add(CryptoHelper.b64_to_bytes(line.split(":")[0]))
+                files_to_keep.add(b64_to_bytes(line.split(":")[0]))
 
             # Close this file.
             manifest_file.close()
@@ -1262,7 +1267,7 @@ class FileHelpers:
         output: set[bytes] = set()
 
         for line in file_manifest_file:
-            output.add(CryptoHelper.b64_to_bytes(line))
+            output.add(b64_to_bytes(line))
 
         return list(output)
 
@@ -1367,8 +1372,8 @@ class FileHelpers:
                 return
 
             # Write chunk to file manifest file.
-            chunk_hash = CryptoHelper.blake2b_hash_bytes(chunk)
-            chunk_hash_as_b64 = CryptoHelper.bytes_to_b64(chunk_hash)
+            chunk_hash = blake2b_hash_bytes(chunk)
+            chunk_hash_as_b64 = bytes_to_b64(chunk_hash)
             file_manifest_file.write(chunk_hash_as_b64 + "\n")
 
             try:
@@ -1464,7 +1469,7 @@ class FileHelpers:
         except ValueError as why:
             err_msg = (
                 f"Provided hash does not appear to be of proper length."
-                f" Hash: {CryptoHelper.bytes_to_hex(file_hash)}"
+                f" Hash: {file_hash.hex()}"
             )
             raise RuntimeError(err_msg) from why
 
@@ -1490,7 +1495,7 @@ class FileHelpers:
 
         # Iterate over file manifest and restore file.
         for line in source_file_manifest:
-            chunk_hash: bytes = CryptoHelper.b64_to_bytes(line)
+            chunk_hash: bytes = b64_to_bytes(line)
             try:
                 target_file.write(self.read_chunk(chunk_hash, backup_repo_path))
             except RuntimeError as why:
@@ -1528,10 +1533,7 @@ class FileHelpers:
         try:
             chunk_file: io.BufferedReader = chunk_path.open("rb")
         except OSError as why:
-            err_msg = (
-                "Unable to read chunk with hash "
-                f"{CryptoHelper.bytes_to_hex(chunk_hash)}.",
-            )
+            err_msg = (f"Unable to read chunk with hash {chunk_hash.hex()}.",)
 
             raise RuntimeError(err_msg) from why
 
@@ -1542,7 +1544,7 @@ class FileHelpers:
             chunk_file.close()
             err_msg = (
                 "Chunk is of unexpected version. Unable to read."
-                f" Version was {CryptoHelper.bytes_to_hex(version)}."
+                f" Version was {version.hex()}."
             )
 
             raise RuntimeError(err_msg)
@@ -1561,8 +1563,7 @@ class FileHelpers:
                 chunk_data = self.zlib_decompress_bytes(chunk_data)
             except zlib.error as why:
                 err_msg = (
-                    "Unable to decompress chunk with"
-                    f" hash: {CryptoHelper.bytes_to_hex(chunk_hash)}."
+                    "Unable to decompress chunk with" f" hash: {chunk_hash.hex()}."
                 )
 
                 raise RuntimeError(err_msg) from why
