@@ -1,1 +1,11 @@
-{}
+{
+    "404": {
+        "contact": "透過 Discord 聯絡 Crafty Control 支援團隊",
+        "notFound": "頁面未找到",
+        "unableToFind": "我們找不到您要找的頁面。請稍後再試，或返回並刷新頁面。"
+    },
+    "accessDenied": {
+        "accessDenied": "拒絕訪問",
+        "contact": "透過 Discord 聯絡 Crafty Control 支援團隊"
+    }
+}
