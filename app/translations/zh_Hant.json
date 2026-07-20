@@ -13,6 +13,16 @@
     "apiKeys": {
         "apiKeys": "API 金鑰",
         "auth": "已授權？ ",
-        "buttons": "按鈕"
+        "buttons": "按鈕",
+        "config": "設定",
+        "crafty": "Crafty： ",
+        "createNew": "建立新的 API 權杖",
+        "created": "建立時間",
+        "deleteKeyConfirmation": "確定要刪除此 API 金鑰嗎？此操作無法復原。",
+        "deleteKeyConfirmationTitle": "移除 API 金鑰 ${keyId}？",
+        "fullAccess": "完整存取權",
+        "getToken": "取得權杖",
+        "name": "名稱",
+        "nameDesc": "您想如何命名此 API 權杖？ "
     }
 }
