@@ -1,11 +1,18 @@
 {
     "404": {
         "contact": "透過 Discord 聯絡 Crafty Control 支援團隊",
-        "notFound": "頁面未找到",
-        "unableToFind": "我們找不到您要找的頁面。請稍後再試，或返回並刷新頁面。"
+        "notFound": "找不到頁面",
+        "unableToFind": "找不到您要瀏覽的頁面。請再試一次，或返回上一頁並重新整理。"
     },
     "accessDenied": {
-        "accessDenied": "拒絕訪問",
-        "contact": "透過 Discord 聯絡 Crafty Control 支援團隊"
+        "accessDenied": "存取遭拒",
+        "contact": "透過 Discord 聯絡 Crafty Control 支援團隊",
+        "contactAdmin": "請聯絡您的伺服器管理員以取得存取此資源的權限；若您認為自己應有此權限，請聯絡支援團隊。",
+        "noAccess": "您沒有存取此資源的權限"
+    },
+    "apiKeys": {
+        "apiKeys": "API 金鑰",
+        "auth": "已授權？ ",
+        "buttons": "按鈕"
     }
 }
