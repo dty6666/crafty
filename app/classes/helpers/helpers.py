@@ -537,6 +537,10 @@ class Helpers:
         # Return completed password
         return password
 
+    # Skipping this elif as a match does not really help very much in this case.
+    # I (or someone else) will come back to this function to break it out of this class,
+    # simplify it, and add tests for it. This is a great simplification and testing
+    # candidate. Outside the scope of just removing elifs.
     @staticmethod
     def cmdparse(cmd_in):
         # Parse a string into arguments

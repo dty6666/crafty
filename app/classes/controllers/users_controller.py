@@ -237,24 +237,31 @@ class UsersController:
             raise ValueError("Invalid Username")
         # search for changes in user data
         for key in user_data:
-            if key == "user_id":
-                continue
-            if key == "roles":
-                added_roles = set(user_data["roles"]).difference(
-                    set(base_data["roles"])
-                )
-                removed_roles = set(base_data["roles"]).difference(
-                    set(user_data["roles"])
-                )
-            elif key == "password":
-                if user_data["password"] is not None and user_data["password"] != "":
-                    up_data["password"] = self.helper.encode_pass(user_data["password"])
-            elif key == "lang":
-                up_data["lang"] = user_data["lang"]
-            elif key == "hints":
-                up_data["hints"] = user_data["hints"]
-            elif base_data[key] != user_data[key]:
-                up_data[key] = user_data[key]
+            match key:
+                case "user_id":
+                    continue
+                case "roles":
+                    added_roles = set(user_data["roles"]).difference(
+                        set(base_data["roles"]),
+                    )
+                    removed_roles = set(base_data["roles"]).difference(
+                        set(user_data["roles"]),
+                    )
+                case "password":
+                    if (
+                        user_data["password"] is not None
+                        and user_data["password"] != ""
+                    ):
+                        up_data["password"] = self.helper.encode_pass(
+                            user_data["password"],
+                        )
+                case "lang":
+                    up_data["lang"] = user_data["lang"]
+                case "hints":
+                    up_data["hints"] = user_data["hints"]
+                case _:
+                    if base_data[key] != user_data[key]:
+                        up_data[key] = user_data[key]
         # change last update for user
         up_data["last_update"] = self.helper.get_time_as_string()
         logger.debug(f"user: {user_data} +role:{added_roles} -role:{removed_roles}")

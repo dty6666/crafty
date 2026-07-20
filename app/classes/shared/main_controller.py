@@ -429,22 +429,24 @@ class Controller:
         monitoring_host = "127.0.0.1"
         monitoring_type = "custom"
 
-        if data["monitoring_type"] == "minecraft_java":
-            monitoring_port = data["minecraft_java_monitoring_data"]["port"]
-            monitoring_host = data["minecraft_java_monitoring_data"]["host"]
-            monitoring_type = "minecraft-java"
-        elif data["monitoring_type"] == "minecraft_bedrock":
-            monitoring_port = data["minecraft_bedrock_monitoring_data"]["port"]
-            monitoring_host = data["minecraft_bedrock_monitoring_data"]["host"]
-            monitoring_type = "minecraft-bedrock"
-        elif data["monitoring_type"] == "hytale":
-            monitoring_port = data["hytale_monitoring_data"]["port"] + 3
-            monitoring_host = data["hytale_monitoring_data"]["host"]
-            monitoring_type = "hytale"
-        elif data["monitoring_type"] == "steam_cmd":
-            monitoring_port = data["steam_cmd_monitoring_data"]["port"]
-            monitoring_host = data["steam_cmd_monitoring_data"]["host"]
-            monitoring_type = "steam_cmd"
+        match data["monitoring_type"]:
+            case "minecraft_java":
+                monitoring_port = data["minecraft_java_monitoring_data"]["port"]
+                monitoring_host = data["minecraft_java_monitoring_data"]["host"]
+                monitoring_type = "minecraft-java"
+            case "minecraft_bedrock":
+                monitoring_port = data["minecraft_bedrock_monitoring_data"]["port"]
+                monitoring_host = data["minecraft_bedrock_monitoring_data"]["host"]
+                monitoring_type = "minecraft-bedrock"
+            case "hytale":
+                monitoring_port = data["hytale_monitoring_data"]["port"] + 3
+                monitoring_host = data["hytale_monitoring_data"]["host"]
+                monitoring_type = "hytale"
+            case "steam_cmd":
+                monitoring_port = data["steam_cmd_monitoring_data"]["port"]
+                monitoring_host = data["steam_cmd_monitoring_data"]["host"]
+                monitoring_type = "steam_cmd"
+
         if data["create_type"] == "minecraft_java":
             if root_create_data["create_type"] == "download_jar":
                 server_file = f"{create_data['type']}.jar"
