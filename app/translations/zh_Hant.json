@@ -230,8 +230,8 @@
     },
     "error": {
         "agree": "同意",
-        "bedrockError": "無法下載基岩版。請查看",
-        "bigBucket1": "Big Bucket 健康狀態檢查失敗。請查看",
+        "bedrockError": "無法下載基岩版。請檢察",
+        "bigBucket1": "Big Bucket 健康狀態檢查失敗。請檢察",
         "bigBucket2": "以取得最新資訊。",
         "cancel": "取消",
         "contact": "透過 Discord 聯絡 Crafty Controller 支援團隊",
