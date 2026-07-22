@@ -503,6 +503,9 @@
         "removeOldLogsAfter": "移除舊記錄的天數",
         "removeOldLogsAfterDesc": "記錄檔要保留幾天？（0 表示停用）",
         "save": "儲存",
-        "sendingDelete": "正在刪除伺服器"
+        "sendingDelete": "正在刪除伺服器",
+        "sendingRequest": "正在傳送請求……",
+        "serverAutoStart": "伺服器自動啟動",
+        "serverAutostartDelay": "伺服器自動啟動延遲"
     }
 }
