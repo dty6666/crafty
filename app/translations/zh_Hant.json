@@ -506,6 +506,6 @@
         "sendingDelete": "正在刪除伺服器",
         "sendingRequest": "正在傳送請求……",
         "serverAutoStart": "伺服器自動啟動",
-        "serverAutostartDelay": "伺服器自動啟動延遲"
+        "serverAutostartDelay": "伺服器延遲自動啟動"
     }
 }
