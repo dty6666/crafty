@@ -528,6 +528,52 @@
         "showStatus": "顯示於公開狀態頁面",
         "shutdownTimeout": "關閉逾時時間",
         "statsHint1": "請在此填入伺服器目前使用的連接埠。Crafty 只會透過此設定連線至伺服器以取得統計資料。",
-        "statsHint2": "這不會變更伺服器的連接埠。您仍須在伺服器設定檔中變更連接埠。"
+        "statsHint2": "這不會變更伺服器的連接埠。您仍須在伺服器設定檔中變更連接埠。",
+        "stopBeforeDeleting": "刪除伺服器前請先將其停止",
+        "timeoutExplain1": "Crafty 執行以下指令後，等待伺服器關閉的時間：",
+        "timeoutExplain2": "超過此時間後將強制終止程序。",
+        "update": "更新伺服器",
+        "yesDelete": "是，刪除",
+        "yesDeleteFiles": "是，刪除檔案"
+    },
+    "serverConfigHelp": {
+        "desc": "您可以在此變更伺服器設定",
+        "perms": [
+            "建議<code>不要</code>變更由 Crafty 管理之伺服器的路徑。",
+            "變更路徑<code>可能</code>導致功能異常，尤其是在檔案權限限制較嚴格的 Linux 類型作業系統上。",
+            "<br /><br/>",
+            "若確實需要變更伺服器位置，請務必授予「crafty」使用者讀取及寫入伺服器路徑的權限。",
+            "<br />",
+            "<br />",
+            "在 Linux 上，建議執行以下指令：<br />",
+            "<code>",
+            "    sudo chown crafty:crafty /path/to/your/server -R<br />",
+            "    sudo chmod 2775 /path/to/your/server -R<br />",
+            "</code>"
+        ],
+        "title": "伺服器設定區域"
+    },
+    "serverDetails": {
+        "backup": "備份",
+        "config": "設定",
+        "files": "檔案",
+        "filter": "篩選記錄",
+        "filterList": "已篩選的字詞",
+        "logs": "記錄",
+        "metrics": "指標",
+        "playerControls": "玩家管理",
+        "reset": "重設捲動位置",
+        "schedule": "排程",
+        "serverDetails": "伺服器詳細資訊",
+        "terminal": "終端機"
+    },
+    "serverFiles": {
+        "cancel": "取消",
+        "changeConflict": "伺服器狀態衝突",
+        "clickUpload": "按一下這裡選擇檔案",
+        "close": "關閉",
+        "copy": "複製",
+        "copying": "正在複製",
+        "createDir": "建立目錄"
     }
 }
