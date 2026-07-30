@@ -1,12 +1,12 @@
 {
     "404": {
-        "contact": "透過 Discord 聯絡 Crafty Control 支援團隊",
+        "contact": "透過 Discord 聯絡 Crafty Controller 支援團隊",
         "notFound": "找不到頁面",
         "unableToFind": "找不到您要瀏覽的頁面。請再試一次，或返回上一頁並重新整理。"
     },
     "accessDenied": {
         "accessDenied": "存取遭拒",
-        "contact": "透過 Discord 聯絡 Crafty Control 支援團隊",
+        "contact": "透過 Discord 聯絡 Crafty Controller 支援團隊",
         "contactAdmin": "請聯絡您的伺服器管理員以取得存取此資源的權限；若您認為自己應有此權限，請聯絡支援團隊。",
         "noAccess": "您沒有存取此資源的權限"
     },
@@ -148,7 +148,7 @@
         "restart": "重新啟動",
         "sendingCommand": "正在傳送您的指令",
         "server": "伺服器",
-        "serverIcon": "伺服器圖標",
+        "serverIcon": "伺服器圖示",
         "servers": "伺服器",
         "size": "伺服器目錄大小",
         "start": "啟動",
@@ -183,8 +183,8 @@
                 "csv": "CSV",
                 "excel": "Excel",
                 "pageLength": {
-                    "-1": "顯示 1 列",
-                    "1": "顯示所有列",
+                    "-1": "顯示所有列",
+                    "1": "顯示 1 列",
                     "_": "顯示 %d 列"
                 },
                 "pdf": "PDF",
@@ -230,14 +230,14 @@
     },
     "error": {
         "agree": "同意",
-        "bedrockError": "無法下載基岩版。請檢察",
-        "bigBucket1": "Big Bucket 狀態檢查失敗。請檢察",
+        "bedrockError": "無法下載基岩版。請檢查",
+        "bigBucket1": "Big Bucket 狀態檢查失敗。請檢查",
         "bigBucket2": "以取得最新資訊。",
         "cancel": "取消",
         "contact": "透過 Discord 聯絡 Crafty Controller 支援團隊",
         "craftyStatus": "Crafty 狀態頁面",
         "cronFormat": "偵測到無效的 Cron 格式",
-        "duplicateId": "要求權杖只能指定 session_id 或 token_id，不可同時指定兩者。",
+        "duplicateId": "請求權杖只能指定 session_id 或 token_id，不可同時指定兩者。",
         "embarassing": "唉呀，這下尷尬了。",
         "experimental": "您必須啟用實驗性功能才能存取此資源",
         "error": "錯誤！",
@@ -608,7 +608,7 @@
         "size": "大小",
         "type": "類型",
         "unsupportedLanguage": "無法辨識此檔案類型，讀取與編輯功能可能會受到影響。",
-        "unzip": "是，我了解後果",
+        "unzip": "解壓縮",
         "upload": "上傳",
         "uploadTitle": "將檔案上傳至： ",
         "waitUpload": "正在上傳檔案，請稍候……這可能需要一些時間。",
@@ -839,7 +839,7 @@
         "super": "超級使用者",
         "totpHeader": "多重要素驗證",
         "passkeyHeader": "通行金鑰",
-        "totpIdReq": "要求中必須包含 MFA ID",
+        "totpIdReq": "請求中必須包含 MFA ID",
         "userLang": "使用者語言",
         "userName": "使用者名稱",
         "userNameDesc": "您想如何命名此使用者？",
@@ -850,7 +850,7 @@
         "uses": "允許使用次數（-1 表示無限制）"
     },
     "validators": {
-        "2FAerror": "多重要素驗證代碼必須是 6 位數字（例如 000000），或每 4 個字元以「-」分隔的 16 字元備用碼（例如 ABCD-EFGH-IJKL-MNOP）",
+        "2FAerror": "多重要素驗證代碼必須是 6 位數字（例如 000000），或每 4 個字元以「-」分隔的 16 字元恢復代碼（例如 ABCD-EFGH-IJKL-MNOP）",
         "additionalProperties": "不允許傳入其他屬性",
         "backupName": "備份名稱必須是至少 3 個字元的字串。",
         "enumErr": "驗證失敗。可接受的資料包括： ",
