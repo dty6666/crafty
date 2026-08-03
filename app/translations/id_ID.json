@@ -28,10 +28,12 @@
         "permName": "Nama Izin",
         "perms": "Izin",
         "server": "Server: ",
-        "yes": "Iya"
+        "yes": "Iya",
+        "fullAccess": "Akses Full"
     },
     "base": {
-        "doesNotWorkWithoutJavascript": "<strong>Peringatan: </strong>Crafty tidak berfungsi dengan baik jika JavaScript tidak diaktifkan!"
+        "doesNotWorkWithoutJavascript": "<strong>Peringatan: </strong>Crafty tidak berfungsi dengan baik jika JavaScript tidak diaktifkan!",
+        "getMFA": "Aktifkan autentikasi dua faktor (MFA) untuk memberikan perlindungan ekstra pada akun Anda. Tanpa MFA, akun Anda lebih rentan terhadap akses yang tidak sah."
     },
     "credits": {
         "developmentTeam": "Tim pengembangan",
@@ -529,5 +531,38 @@
         "userRolesDesc": "Peran pengguna ini adalah anggota.",
         "userSettings": "Pengaturan Pengguna",
         "uses": "Jumlah penggunaan yang diizinkan (-1==No Limit)"
+    },
+    "configJson": {
+        "False": "Salah",
+        "True": "Benar",
+        "allow_nsfw_profile_pictures": "Izinkan foto profil NSFW Gravatar™",
+        "big_bucket_repo": "URL Remote System Big Bucket™",
+        "cookie_expire": "Sesi cookie akan kedaluwarsa setelah (hari)",
+        "crafty_logs_delete_after_days": "Berapa lama Crafty harus menyimpan log aplikasi (hari)?",
+        "delete_default_json": "Hapus file JSON bawaan saat startup",
+        "dir_size_poll_freq_minutes": "Seberapa sering Crafty memeriksa ukuran direktori server Anda (dalam menit)",
+        "disabled_language_files": "File bahasa yang dinonaktifkan secara global",
+        "enable_otp_skew": "Aktifkan toleransi pergeseran waktu MFA (+-1)",
+        "enable_user_self_delete": "Izinkan pengguna untuk menghapus akun mereka sendiri.",
+        "experimental": "Aktifkan Fitur Experimental",
+        "general": "General",
+        "history_max_age": "Berapa lama Crafty harus menyimpan statistik server Anda (hari)",
+        "https_port": "Port Crafty",
+        "keywords": "Kata kunci yang harus disorot oleh Crafty di terminal server Anda",
+        "language": "Bahasa sistem global. (Digunakan untuk halaman publik dan sebagai bahasa cadangan jika terjemahan tidak tersedia)",
+        "logs": "Pencatatan Log",
+        "max_audit_entries": "Jumlah entri maksimum yang diizinkan dalam log aktivitas Crafty",
+        "max_log_lines": "Jumlah maksimum baris log per file",
+        "max_login_attempts": "Jumlah maksimum kegagalan login dari alamat IP sebelum aksesnya diblokir sementara",
+        "miscellaneous": "Lainnya",
+        "monitored_mounts": "Titik pemasangan penyimpanan yang ditampilkan di dasbor",
+        "monitoring": "pemantauan",
+        "reset_secrets_on_next_boot": "Atur ulang secret saat boot berikutnya",
+        "security": "Keamanan",
+        "show_contribute_link": "Tampilkan tautan kontribusi di panel",
+        "show_errors": "Tampilkan kesalahan debug web server",
+        "stats_update_frequency_seconds": "Seberapa sering Crafty memeriksa statistik server Anda (dalam detik)",
+        "time_range_presets": "Preset rentang waktu untuk pemilih tanggal metrik",
+        "sampling_tiers": "Tingkat pengambilan sampel data grafik (mengatur kepadatan titik data berdasarkan rentang waktu)"
     }
 }
