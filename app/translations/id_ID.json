@@ -74,7 +74,7 @@
         "cpuUsage": "Penggunaan CPU",
         "crashed": "Kecelakaan",
         "dashboard": "Dasbor",
-        "delay-explained": "Layanan / agen baru-baru ini dimulai dan menunda dimulainya instans server minecraft",
+        "delay-explained": "Layanan / agen baru saja dimulai dan sedang menunda proses menjalankan instans server Minecraft.",
         "host": "Host",
         "kill": "Proses Pembunuhan",
         "killing": "Proses Pembunuhan...",
@@ -98,7 +98,16 @@
         "status": "Status",
         "stop": "Berhenti",
         "version": "Versi",
-        "welcome": "Selamat Datang Di Crafty Controller"
+        "welcome": "Selamat Datang Di Crafty Controller",
+        "columnSettings": "Pengaturan Kolom",
+        "installing": "Menginstall...",
+        "port": "Port",
+        "serverIcon": "Ikon Server",
+        "storage": "Penyimpanan",
+        "stopAll": "Hentikan Semua",
+        "stopAllConfirm": "Apakah anda yakin ingin menghentikan semua server yang sedang berjalan?",
+        "stopAllServers": "Hentikan Semua Server",
+        "stoppingServers": "Harap bersabar saat kami menghentikan semua server."
     },
     "datatables": {
         "loadingRecords": "Loading...",
@@ -174,11 +183,28 @@
         "eulaTitle": "Setuju Ke EULA",
         "hereIsTheError": "Disini Error nya",
         "internet": "Kami telah mendeteksi mesin yang menjalankan Crafty tidak memiliki koneksi ke internet. Koneksi klien ke server mungkin terbatas.",
-        "no-file": "Kami tidak dapat menemukan file yang diminta. Periksa kembali jalurnya. Apakah Crafty memiliki izin yang tepat?",
+        "no-file": "Kami tidak dapat menemukan file yang diminta. Periksa kembali lokasinya. Apakah Crafty memiliki izin yang tepat?",
         "noJava": "Server {} gagal memulai dengan kode kesalahan: Kami mendeteksi Java tidak diinstal. Silakan instal Java lalu mulai server.",
         "portReminder": "Kami mendeteksi ini adalah pertama kalinya {} dijalankan. Pastikan untuk meneruskan porta {} melalui router/firewall Anda agar ini dapat diakses dari jarak jauh dari internet.",
         "start-error": "Server {} gagal untuk memulai dengan kode: {}",
-        "terribleFailure": "Ini adalah kegagalan yang mengerikan"
+        "terribleFailure": "Ini adalah kegagalan yang mengerikan",
+        "agree": "Setuju",
+        "bedrockError": "Unduhan Bedrock tidak tersedia. Silakan periksa",
+        "bigBucket1": "Pemeriksaan Kesehatan Big Bucket Gagal. Harap periksa",
+        "bigBucket2": "untuk informasi terbaru.",
+        "cancel": "Batal",
+        "craftyStatus": "Status halaman Crafty",
+        "cronFormat": "Format Cron tidak valid terdeteksi",
+        "duplicateId": "Token permintaan hanya boleh mencantumkan session_id atau token_id, tidak keduanya.",
+        "experimental": "Anda harus mengaktifkan fitur eksperimental untuk mengakses sumber daya ini",
+        "fileError": "Tipe file harus berupa gambar.",
+        "installerJava": "Gagal menginstal {} : Instalasi Server Forge membutuhkan Java. Kami mendeteksi bahwa Java belum terinstal. Silakan instal Java, lalu instal server.",
+        "migration": "Penyimpanan server utama Crafty sedang dipindahkan ke lokasi baru. Semua proses memulai server ditangguhkan selama waktu ini. Mohon bersabar sementara kami menyelesaikan migrasi ini",
+        "noInternet": "Crafty mengalami masalah dalam mengakses internet. Server Creation telah dinonaktifkan. Silakan periksa koneksi internet Anda dan segarkan halaman ini.",
+        "privMsg": "dan ",
+        "return": "Kembali ke Dashbor",
+        "selfHost": "Jika Anda melakukan hosting sendiri untuk repositori ini, harap periksa alamat Anda atau lihat panduan troubleshooting masalah kami.",
+        "superError": "Anda harus menjadi pengguna super untuk menyelesaikan tindakan ini."
     },
     "footer": {
         "allRightsReserved": "Seluruh hak cipta",
@@ -189,7 +215,16 @@
         "forgotPassword": "Lupa Kata Sandi",
         "login": "Masuk",
         "password": "Katasandi",
-        "username": "Kata Pengguna"
+        "username": "Kata Pengguna",
+        "2fa": "(Jika MFA diaktifkan)",
+        "2faRecovery": "Pulihkan MFA",
+        "accountDisabled": "Akun Anda telah dinonaktifkan secara administratif. Silakan hubungi administrator Anda untuk informasi lebih lanjut.",
+        "backupCode": "Masukan Kode Backup",
+        "backupCodeTitle": "Kode Backup",
+        "burnedBackupCode": "Anda telah menggunakan salah satu kode backup Anda. Harap gunakan kembali kode backup Anda untuk menghindari penguncian akun",
+        "cancel": "Batal",
+        "cooldown": "Cooldown aktif. Coba lagi dalam",
+        "defaultPath": "Kata sandi yang Anda masukkan adalah jalur kredensial default, bukan kata sandi sebenarnya. Silakan temukan kata sandi default di lokasi tersebut."
     },
     "notify": {
         "activityLog": "Aktifitas Log",
@@ -272,7 +307,9 @@
         "shutdown": "Mematikan server untuk durasi pencadangan",
         "size": "Ukuran",
         "storageLocation": "Lokasi Penyimpanan",
-        "storageLocationDesc": "Di mana Anda ingin menyimpan cadangan?"
+        "storageLocationDesc": "Di mana Anda ingin menyimpan cadangan?",
+        "inplace": "Pulihkan file cadangan di tempatnya - file yang tidak ada di dalam file zip cadangan akan tetap berada di direktori server",
+        "radioRequired": "Anda harus memilih opsi untuk memulihkan backup anda"
     },
     "serverConfig": {
         "bePatientDelete": "Harap bersabar saat kami menghapus server Anda dari panel Crafty.Layar ini akan ditutup dalam beberapa saat.",
@@ -359,8 +396,8 @@
         "createFileQuestion": "nama apa yang ingin kamu beri kepada file baru ini?",
         "default": "Standar",
         "delete": "Hapus",
-        "deleteItemQuestion": "Apakah kamu yakin untuk menghapus \" + name + \"?",
-        "deleteItemQuestionMessage": "Kamu menghapus  \\\"\" + path + \"\\\"!<br/><br/>Tindakan ini akan ireversibel dan akan hilang selamanya!",
+        "deleteItemQuestion": "Anda sedang menghapus ",
+        "deleteItemQuestionMessage": "Tindakan ini tidak dapat dibatalkan dan akan hilang selamanya!",
         "download": "Unduh",
         "editingFile": "mengubah file",
         "error": "Gagal saat Melihat File",
@@ -373,8 +410,8 @@
         "rename": "Rename",
         "renameItemQuestion": "Apa nama baru itu?",
         "save": "Simpan",
-        "size": "Aktifkan Mode Mengedit Ukuran",
-        "unsupportedLanguage": "Peringatan: Ini bukan jenis file yang didukung",
+        "size": "Ukuran",
+        "unsupportedLanguage": "Ini bukan tipe file yang dikenali. Fungsi membaca dan mengedit mungkin akan terganggu.",
         "unzip": "Unzip",
         "upload": "Unggah",
         "uploadTitle": "Unggah File ke: ",
@@ -411,7 +448,8 @@
         "start": "Mulai Server",
         "stop": "Matikan Server",
         "time": "Waktu",
-        "time-explain": "Jam berapa Anda ingin jadwal Anda dieksekusi?"
+        "time-explain": "Jam berapa Anda ingin jadwal Anda dieksekusi?",
+        "select": "Pilih Reaksi Dasar / Cron / Berantai"
     },
     "serverSchedules": {
         "areYouSure": "Menghapus Jadwal Tugas?",
@@ -419,7 +457,27 @@
         "cannotSee": "Tidak Melihat Apapun?",
         "cannotSeeOnMobile": "Coba klik pada tugas terjadwal untuk detail lengkap.",
         "confirm": "Konfirmasi",
-        "confirmDelete": "Apakah Anda ingin menghapus tugas terjadwal ini? Ini tidak bisa dibatalkan."
+        "confirmDelete": "Apakah Anda ingin menghapus tugas terjadwal ini? Ini tidak bisa dibatalkan.",
+        "action": "Tindakan",
+        "child": "Anak dari jadwal dengan ID ",
+        "close": "Tutup",
+        "command": "Perintah",
+        "create": "Buat Jadwal Baru",
+        "cron": "String Cron",
+        "delete": "Hapus",
+        "details": "Jadwal Detail",
+        "edit": "Edit",
+        "enabled": "Diaktifkan",
+        "every": "Setiap",
+        "interval": "Selang",
+        "name": "Nama",
+        "newSchedule": "Jadwal Baru",
+        "nextRun": "Eksekusi Berikutnya",
+        "no": "Tidak",
+        "no-schedule": "Saat ini belum ada jadwal untuk server ini. Untuk memulai, klik di sini",
+        "scheduledTasks": "Tugas Terjadwal",
+        "yes": "Ya",
+        "backupPol": "Kebijakan Backup"
     },
     "serverStats": {
         "cpuUsage": "Pemakaian CPU",
@@ -436,7 +494,8 @@
         "serverUptime": "Waktu Server Berjalan",
         "starting": "Mulai-Tertunda",
         "unableToConnect": "Tidak Dapat Menghubungkan",
-        "version": "Versi"
+        "version": "Versi",
+        "loadingMotd": "Memuat MOTD"
     },
     "serverTerm": {
         "commandInput": "Masukan Perintah Anda",
@@ -447,14 +506,16 @@
         "starting": "Mulai-Ditunda",
         "stop": "Berhenti",
         "stopScroll": "Berhenti Scroll Otomatis",
-        "updating": "Memperbaharui..."
+        "updating": "Memperbaharui...",
+        "importing": "Mengimpor...",
+        "installing": "Menginstal..."
     },
     "serverWizard": {
         "absoluteServerPath": "Jalur mutlak ke server Anda",
         "absoluteZipPath": "Jalur mutlak ke server Anda",
         "addRole": "Tambahkan Server ke Peran yang Ada",
         "autoCreate": "Jika tidak ada yang dipilih, Crafty akan membuatnya!",
-        "bePatient": "Mohon bersabar kita sedang  ' + (importing ? 'import' :  'download') + 'server ini",
+        "bePatient": "Mohon bersabar sementara kami menyiapkan server Anda.",
         "buildServer": "Buat Server!",
         "clickRoot": "Klik di sini untuk memilih Root Dir",
         "close": "Tutup",
@@ -485,7 +546,16 @@
         "serverType": "Tipe Server",
         "serverVersion": "Versi Server",
         "sizeInGB": "Ukuran dalam GB",
-        "zipPath": "Jalur Server"
+        "zipPath": "Jalur Server",
+        "labelZipFile": "Pilih File Zip anda",
+        "noRole": "Tidak ditemukan dengan parameter saat ini",
+        "noneRoles": "Tidak Ada Peran yang Dipilih",
+        "selectServer": "Pilih Server",
+        "serverSelect": "Pilih Server",
+        "serverUpload": "Upload File Zip Server",
+        "unsupported": "Versi Minecraft di bawah 1.8 tidak didukung oleh Crafty. Anda tetap dapat menginstalnya. Hasilnya mungkin bervariasi.",
+        "uploadButton": "Upload",
+        "uploadZip": "Upload Arsip Zip"
     },
     "sidebar": {
         "contribute": "Menyumbang",
@@ -563,6 +633,49 @@
         "show_errors": "Tampilkan kesalahan debug web server",
         "stats_update_frequency_seconds": "Seberapa sering Crafty memeriksa statistik server Anda (dalam detik)",
         "time_range_presets": "Preset rentang waktu untuk pemilih tanggal metrik",
-        "sampling_tiers": "Tingkat pengambilan sampel data grafik (mengatur kepadatan titik data berdasarkan rentang waktu)"
+        "sampling_tiers": "Tingkat pengambilan sampel data grafik (mengatur kepadatan titik data berdasarkan rentang waktu)",
+        "sampling_fallback_divisor": "Pembagi sampling fallback (digunakan untuk rentang waktu di luar tingkat terakhir)",
+        "submit": "Kirim",
+        "superMFA": "Wajibkan superuser untuk mengaktifkan MFA",
+        "virtual_terminal_lines": "Jumlah baris yang disimpan di buffer terminal server Anda",
+        "enable_passkey_auth": "Aktifkan autentikasi passkey (WebAuthn)",
+        "passkey_rp_name": "Nama relying party passkey (ditampilkan pada info autentikator)",
+        "silent_notif_fields": "Kolom pengguna yang mencatat perubahan secara diam-diam (tanpa notifikasi pop-up)"
+    },
+    "customLogin": {
+        "apply": "Terapkan",
+        "backgroundUpload": "Unggah Latar Belakang",
+        "customLoginPage": "Kustom Halaman Login",
+        "delete": "Hapus",
+        "labelLoginImage": "Pilih latar belakang login anda",
+        "loginBackground": "Gambar latar belakang login",
+        "loginImage": "Upload gambar latar belakang untuk layar login.",
+        "loginOpacity": "Pilih Opasitas Jendela Login",
+        "pageTitle": "Kustom Halaman Login",
+        "preview": "Pratinjau",
+        "select": "Pilih",
+        "selectImage": "Pilih Gambar"
+    },
+    "serverMetrics": {
+        "resetZoom": "Atur Ulang Zoom",
+        "zoomHint1": "Untuk memperbesar grafik, tahan tombol Shift lalu gunakan scroll mouse Anda.",
+        "zoomHint2": "Alternatifnya, tahan tombol Shift lalu klik dan seret area yang ingin Anda perbesar."
+    },
+    "validators": {
+        "roleManager": "Peran Manajer harus bertipe bilangan bulat (ID manajer) atau Tidak Ada",
+        "roleName": "Nama peran harus berupa string yang lebih dari 1 karakter. Nama peran tidak boleh mengandung simbol-simbol berikut: [ ] , ",
+        "roleServerId": "ID server properti harus berupa string dengan panjang minimal 1",
+        "roleServerPerms": "Izin server harus berupa string 8-bit",
+        "serverCreateName": "Nama server harus berupa string dengan panjang minimal 2 karakter dan tidak boleh mengandung: \\ / atau # ",
+        "serverExeCommand": "Perintah eksekusi server harus berupa string dengan panjang minimal 1.",
+        "serverLogPath": "Lokasi log server harus berupa string dengan panjang minimal 1",
+        "taskIntervalType": "Tipe Interval Tugas harus salah satu dari berikut ini: ",
+        "typeBool": "harus bernilai benar atau salah (tipe boolean)",
+        "typeEmail": "Harus berupa email.",
+        "typeIntMinVal0": "Harus berupa bilangan bulat dengan nilai minimum 0.",
+        "typeInteger": "Harus berupa angka.",
+        "typeList": "harus berupa tipe daftar/array ",
+        "typeString": "harus berupa tipe string.",
+        "userName": " Harus berupa string, semua huruf kecil, minimal 4 karakter dan maksimal 20 karakter"
     }
 }
