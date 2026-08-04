@@ -1,7 +1,10 @@
 import logging
 import json
+from datetime import timedelta
+
 from jsonschema import validate
 from jsonschema.exceptions import ValidationError
+from app.classes.helpers.helpers import Helpers
 from app.classes.shared.translation import Translation
 from app.classes.models.crafty_permissions import EnumPermissionsCrafty
 from app.classes.models.roles import Roles, HelperRoles
@@ -72,6 +75,12 @@ class ApiUsersIndexHandler(BaseApiHandler):
             "type": "object",
             "properties": {
                 **self.controller.users.user_jsonschema_props,
+                "expires_hours": {
+                    "type": "number",
+                    "oneOf": [{"const": -1}, {"minimum": 1}],
+                    "error": "typeInteger",
+                    "fill": True,
+                },
             },
             "required": ["username", "password"],
             "additionalProperties": False,
@@ -151,6 +160,7 @@ class ApiUsersIndexHandler(BaseApiHandler):
         roles = data.get("roles", None)
         hints = data.get("hints", True)
         theme = data.get("theme", "default")
+        require_password_change = data.get("require_password_change", False)
 
         if username.lower() in ["system", ""]:
             return self.finish_json(
@@ -234,9 +244,21 @@ class ApiUsersIndexHandler(BaseApiHandler):
             new_superuser,
             theme,
         )
+        user_update_data = {"roles": roles, "lang": lang, "hints": hints}
+        if require_password_change:
+            user_update_data["require_password_change"] = True
+        expires_hours = data.get("expires_hours")
+        if (
+            require_password_change
+            and expires_hours is not None
+            and expires_hours != -1
+        ):
+            user_update_data["password_expires"] = Helpers.get_utc_now() + timedelta(
+                hours=expires_hours
+            )
         self.controller.users.update_user(
             user_id,
-            {"roles": roles, "lang": lang, "hints": hints},
+            user_update_data,
             {
                 "permissions_mask": permissions_mask,
                 "server_quantity": server_quantity,
