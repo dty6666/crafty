@@ -224,7 +224,10 @@
         "burnedBackupCode": "Anda telah menggunakan salah satu kode backup Anda. Harap gunakan kembali kode backup Anda untuk menghindari penguncian akun",
         "cancel": "Batal",
         "cooldown": "Cooldown aktif. Coba lagi dalam",
-        "defaultPath": "Kata sandi yang Anda masukkan adalah jalur kredensial default, bukan kata sandi sebenarnya. Silakan temukan kata sandi default di lokasi tersebut."
+        "defaultPath": "Kata sandi yang Anda masukkan adalah jalur kredensial default, bukan kata sandi sebenarnya. Silakan temukan kata sandi default di lokasi tersebut.",
+        "totpSelect": "Aplikasi Otentikator",
+        "passwordRecovery": "Pulihkan Kata Sandi",
+        "totp": "Masukkan Kode Otentikator"
     },
     "notify": {
         "activityLog": "Aktifitas Log",
@@ -234,7 +237,8 @@
         "finishedPreparing": "Kami telah selesai menyiapkan log dukungan Anda. Silakan klik unduh untuk mengunduh",
         "logout": "Keluar",
         "preparingLogs": " Harap tunggu sementara kami menyiapkan log Anda... Kami akan mengirim pemberitahuan ketika mereka siap.Ini mungkin memakan waktu cukup lama untuk penyebaran besar.",
-        "supportLogs": "Bantuan Log"
+        "supportLogs": "Bantuan Log",
+        "accountSettings": "Pengaturan Akun"
     },
     "panelConfig": {
         "adminControls": "Kontrol Admin",
@@ -309,7 +313,8 @@
         "storageLocation": "Lokasi Penyimpanan",
         "storageLocationDesc": "Di mana Anda ingin menyimpan cadangan?",
         "inplace": "Pulihkan file cadangan di tempatnya - file yang tidak ada di dalam file zip cadangan akan tetap berada di direktori server",
-        "radioRequired": "Anda harus memilih opsi untuk memulihkan backup anda"
+        "radioRequired": "Anda harus memilih opsi untuk memulihkan backup anda",
+        "replace": " Pulihkan file cadangan dan atur ulang direktori server agar memiliki struktur yang persis sama dengan file cadangan"
     },
     "serverConfig": {
         "bePatientDelete": "Harap bersabar saat kami menghapus server Anda dari panel Crafty.Layar ini akan ditutup dalam beberapa saat.",
@@ -600,7 +605,10 @@
         "userRoles": "Peran Pengguna",
         "userRolesDesc": "Peran pengguna ini adalah anggota.",
         "userSettings": "Pengaturan Pengguna",
-        "uses": "Jumlah penggunaan yang diizinkan (-1==No Limit)"
+        "uses": "Jumlah penggunaan yang diizinkan (-1==No Limit)",
+        "hints": "Aktifkan petunjuk?",
+        "totpIdReq": "ID MFA diperlukan untuk permintaan",
+        "totpHeader": "Otentikasi Multi-Faktor"
     },
     "configJson": {
         "False": "Salah",
@@ -676,6 +684,30 @@
         "typeInteger": "Harus berupa angka.",
         "typeList": "harus berupa tipe daftar/array ",
         "typeString": "harus berupa tipe string.",
-        "userName": " Harus berupa string, semua huruf kecil, minimal 4 karakter dan maksimal 20 karakter"
+        "userName": " Harus berupa string, semua huruf kecil, minimal 4 karakter dan maksimal 20 karakter",
+        "backupName": "Nama cadangan harus berupa string dan memiliki panjang minimal 3 karakter.",
+        "enumErr": "Validasi gagal. Data yang dapat diterima meliputi: ",
+        "filesPageLen": "Panjang harus lebih besar dari 1 agar properti tersebut berlaku",
+        "insufficientPerms": "Kesalahan Izin: Izin untuk resource ini hilang",
+        "2FAerror": "Kode autentikasi multi-faktor harus terdiri dari 6 digit (misalnya 000000) atau kode cadangan yang terdiri dari 16 karakter, dipisahkan setiap 4 karakter dengan tanda \"-\" (misalnya ABCD-EFGH-IJKL-MNOP)",
+        "totp": "Kode MFA harus terdiri dari 6 angka"
+    },
+    "otp": {
+        "name": "Nama",
+        "id": "ID",
+        "config": "Configurasi",
+        "copyBackupCodes": "Salin Kode",
+        "delete": "Hapus",
+        "deleteConfirm": "Apakah Anda yakin ingin menghapus metode MFA ini?",
+        "yes": "Ya",
+        "no": "Tidak",
+        "2faCreate": "Tambahkan Metode MFA Baru",
+        "otpReq": "MFA (Multi-Factor Authentication) diperlukan untuk pengguna ini. Anda tidak dapat menghapus satu-satunya metode MFA Anda."
+    },
+    "webhooks": {
+        "type": "Tipe Webhook",
+        "url": "URL Webhook",
+        "webhook_body": "Isi Webhook",
+        "webhooks": "Webhook"
     }
 }
